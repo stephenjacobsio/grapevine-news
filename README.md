@@ -1,28 +1,113 @@
 # Grapevine News
 
-Grapevine is a small React and Express news reader. Browse headlines from multiple publishers, filter by category or source, search available stories, save articles and pin favorite categories. Check a seven-day weather forecast, and switch between light and dark mode.
+Grapevine is a lightweight, Google News-inspired news reader built with React and Express. It brings headlines from multiple publishers into a single, customizable interface, with links back to the original articles and a local weather forecast.
 
-The original app's React/Express layout has been retained and updated to a single npm project using React and Vite. There is no database or cloud service required.
+The project originally used a separate React client and Express server. It now uses a single npm project, with Vite for frontend development and production builds. No database, account, API key, Docker container, or cloud infrastructure is required to run it locally.
 
-## Run locally
+## Features
 
-Requires Node.js 22.12+ (Node.js 24 recommended).
+- Browse top stories and eight topic categories; filter by publisher and search available headlines.
+- Live RSS news from eight publishers, with attribution and publisher-provided thumbnails where available.
+- Featured story, compact responsive layout, and a light/dark theme.
+- Save articles to a reading list and pin favorite categories.
+- Headlines refresh automatically every five minutes while the page is visible.
+- Seven-day weather forecast, defaulting to Los Angeles, with optional device location.
+- Server-side caching, deduplication, and graceful handling of unavailable feeds.
+
+Bookmarks, favorite categories, and theme preferences are saved in the current browser.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, Vite, CSS |
+| Backend | Node.js, Express |
+| News | Publisher RSS feeds, RSS Parser, optional NewsAPI |
+| Weather | Open-Meteo |
+| Testing | Node.js built-in test runner |
+| CI | GitHub Actions |
+
+## Getting started
+
+### Prerequisites
+
+- Git
+- Node.js 22.12 or newer (Node.js 24 recommended), with npm
+- Internet access for live news and weather
+
+### 1. Clone and install
 
 ```sh
+git clone https://github.com/stephenjacobsio/grapevine-news.git
+cd grapevine-news
 npm ci
+```
+
+### 2. Start development mode
+
+```sh
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal (normally http://localhost:5173). Vite forwards API requests to Express on port 3001.
+Open **http://localhost:5173** (or the Vite URL printed in the terminal). This command starts both the Vite frontend and Express API on port 3001. Vite proxies `/api` requests to Express and reloads the UI as you edit. Press Ctrl+C to stop both processes.
 
-To run the production build on a single port:
+The default RSS feeds and weather work without a `.env` file.
+
+### 3. Optional configuration
+
+Copy `.env.example` to `.env` only if you want to configure optional services:
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `NEWS_API_KEY` | Optional additional news and search coverage through NewsAPI | Empty |
+| `PORT` | Express listening port in production | `3001` |
+
+Keep API keys on the server and never commit your `.env`. Development uses API port 3001 regardless of the production `PORT` setting in `.env`.
+
+### Run a production build locally
 
 ```sh
 npm run build
 npm start
 ```
 
-Open http://localhost:3001.
+Open **http://localhost:3001**. Express serves the compiled frontend and API from a single port. If you have configured a different production port, use that instead.
+
+## Project structure
+
+```text
+grapevine-news/
+├── client/
+│   ├── public/         # Static assets and fonts
+│   ├── src/
+│   │   ├── components/ # Navigation, news cards, weather, and main app
+│   │   ├── services/   # Frontend API clients
+│   │   └── utils/      # Browser preferences and bookmarks
+│   └── vite.config.mjs
+├── services/
+│   ├── news.js         # Publisher feeds, normalization, and caching
+│   └── weather.js      # Forecast retrieval and caching
+├── scripts/dev.mjs     # Starts frontend and backend together
+├── server.js          # Express routes and production static hosting
+├── test/              # API, feed, weather, and preference tests
+├── .env.example
+└── package.json
+```
+
+### API overview
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/health` | Check that Express is running |
+| `GET /api/news?category=general&source=all` | Retrieve news by category and publisher |
+| `GET /api/news?queryString=weather` | Search available headlines |
+| `GET /api/weather?latitude=34.05&longitude=-118.24` | Current conditions and seven-day forecast |
+
+The React client calls Express rather than requesting each publisher directly. Express normalizes and caches data from upstream services. Weather is preloaded for the default location and cached server-side for ten minutes; the browser can show a recent default forecast immediately on return visits.
 
 ## News and weather
 
@@ -31,18 +116,21 @@ Open http://localhost:3001.
 - Weather comes from [Open-Meteo](https://open-meteo.com/) with attribution. It starts with Los Angeles and only requests device location when you choose “Use my location.” The free weather endpoint is for non-commercial use.
 - Previous credentials and the retired Dark Sky integration have been removed from the current source. Old keys should be revoked with their providers because repository history may still expose them.
 
-## Personalization and refresh
-
-Star an article to save its link and headline to the **Saved** tab; favorite a category to pin it near the start of navigation. Publisher filtering, a featured lead story, and responsive two-column layouts make the feed easier to scan. Saved articles, favorite categories and theme preferences are stored in the current browser, not a remote account. Headlines refresh every five minutes while the reader is visible. A limited browser cache is available for previously visited feeds if the server is temporarily unreachable; cached stories are labeled.
-
-## Checks
+## Testing and building
 
 ```sh
 npm test
 npm run build
 ```
 
-GitHub Actions runs these on pull requests. The old Azure deployment workflow is disabled; no existing infrastructure is modified. If you deploy, use a Node.js host that can run the Express process, not static-only hosting. Set a provider-appropriate plan and environment variables before any production deployment.
+GitHub Actions runs these checks on pull requests. There is no automatic Azure deployment workflow. If you deploy, use a Node.js host that can run Express, not static-only hosting. Review publisher terms and use appropriate provider plans for your deployment.
+
+## Troubleshooting
+
+- **No headlines or weather:** Confirm that your connection can reach the upstream publishers or Open-Meteo. The UI may display cached data during temporary outages.
+- **Port already in use:** Stop any previous Grapevine instance or other process using ports 5173 or 3001, then restart development mode.
+- **API not responding:** Open `http://localhost:3001/api/health` and confirm it returns `{"status":"ok"}`.
+- **Installation/build fails:** Check `node --version`, use the recommended Node.js version, and run `npm ci` from the project root.
 
 ## License
 
