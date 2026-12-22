@@ -14,7 +14,9 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 [data-theme='dark'] .logo-title { color: #86aaff; }
 [data-theme='dark'] .search-form { background: #141c29; border-color: #36445b; }
 [data-theme='dark'] .search-form input { color: #e4e9f3; }
-[data-theme='dark'] .search-form button { background: #3b67c5; color: #fff; }
+[data-theme='dark'] .search-form button { color: #b2bfd4; }
+[data-theme='dark'] .search-form button:hover { background: #27354a; color: #b6cdff; }
+[data-theme='dark'] .search-form:focus-within { border-color: #86aaff; }
 [data-theme='dark'] .categories button { color: #b2bfd4; }
 [data-theme='dark'] .categories button[aria-pressed='true'] { color: #a8c1ff; border-bottom-color: #86aaff; }
 [data-theme='dark'] .categories button:hover, [data-theme='dark'] .theme-toggle:hover, [data-theme='dark'] .text-button:hover { background: #27354a; }

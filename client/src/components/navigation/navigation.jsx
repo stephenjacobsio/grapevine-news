@@ -11,9 +11,14 @@ export default function Navigation({ category, query, onCategoryChange, onSearch
     <header className="site-header">
       <div className="nav-container">
         <a className="logo-title" href="/" aria-label="Grapevine home">grapevine</a>
-        <form className="search-form" onSubmit={event => { event.preventDefault(); onSearch(search); }}>
+        <form className="search-form" role="search" onSubmit={event => { event.preventDefault(); onSearch(search); }}>
           <input aria-label="Search headlines" placeholder="Search headlines…" value={search} onChange={event => setSearch(event.target.value)} maxLength={120} />
-          <button type="submit">Search</button>
+          <button type="submit" aria-label="Search" title="Search headlines">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" focusable="false">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4.3 4.3" />
+            </svg>
+          </button>
         </form>
         <button className="theme-toggle" type="button" aria-label="Dark mode" aria-pressed={darkMode} onClick={onToggleTheme}>
           <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span> <span>{darkMode ? 'Light' : 'Dark'}</span>
