@@ -9,12 +9,15 @@ The project originally used a separate React client and Express server. It now u
 - Browse top stories and eight topic categories; filter by publisher and search available headlines.
 - Live RSS news from eight publishers, with attribution and publisher-provided thumbnails where available.
 - Featured story, compact responsive layout, and a light/dark theme.
-- Save articles to a reading list and pin favorite categories.
+- Save articles to a read-later list, follow topics and publishers, and view your reading history.
+- Personalized For you feed and Trending stories with grouped multi-publisher coverage.
+- Filter by publication date and sort by recency.
+- Optional Google sign-in syncs saved articles, interests, and opened links across devices.
 - Headlines refresh automatically every five minutes while the page is visible.
 - Seven-day weather forecast, defaulting to Los Angeles, with optional device location.
 - Server-side caching, deduplication, and graceful handling of unavailable feeds.
 
-Bookmarks, favorite categories, and theme preferences are saved in the current browser.
+Guest bookmarks, interests, and reading history use browser storage. With optional Supabase configuration they can sync to a signed-in account. Theme preferences stay in the browser.
 
 ## Tech stack
 
@@ -24,6 +27,7 @@ Bookmarks, favorite categories, and theme preferences are saved in the current b
 | Backend | Node.js, Express |
 | News | Publisher RSS feeds, RSS Parser, optional NewsAPI |
 | Weather | Open-Meteo |
+| Optional account sync | Supabase Auth (Google OAuth), PostgreSQL with row-level security |
 | Testing | Node.js built-in test runner |
 | CI | GitHub Actions |
 
@@ -65,8 +69,14 @@ cp .env.example .env
 | --- | --- | --- |
 | `NEWS_API_KEY` | Optional additional news and search coverage through NewsAPI | Empty |
 | `PORT` | Express listening port in production | `3001` |
+| `VITE_SUPABASE_URL` | Optional Supabase project URL | Empty |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Optional browser-safe Supabase publishable key | Empty |
 
-Keep API keys on the server and never commit your `.env`. Development uses API port 3001 regardless of the production `PORT` setting in `.env`.
+Keep NewsAPI and service-role keys on the server and never commit your `.env`. Only the Supabase publishable key and URL are browser-visible. Development uses API port 3001 regardless of the production `PORT` setting in `.env`.
+
+### Optional: Google sign-in and cloud sync
+
+Follow [account setup](docs/accounts.md) to create and configure a Supabase project, enable Google OAuth, and run [the schema](supabase/schema.sql). This is optional; without those settings the app runs locally as a guest. The Google button becomes available after configuration. Rebuild/restart after changing Vite environment values.
 
 ### Run a production build locally
 
@@ -93,7 +103,9 @@ grapevine-news/
 │   └── weather.js      # Forecast retrieval and caching
 ├── scripts/dev.mjs     # Starts frontend and backend together
 ├── server.js          # Express routes and production static hosting
-├── test/              # API, feed, weather, and preference tests
+├── supabase/schema.sql # Optional accounts schema and access policies
+├── docs/accounts.md    # Google sign-in setup and privacy checks
+├── test/              # API, feed, discovery, weather, and preference tests
 ├── .env.example
 └── package.json
 ```

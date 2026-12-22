@@ -1,0 +1,33 @@
+.discovery-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.discovery-filters select:focus-visible { outline: 3px solid #7196ee; outline-offset: 2px; }
+.trending-feed { display: grid; gap: 16px; margin-top: 12px; }
+.trending-feed > .source-note { margin: 4px 0; }
+.story-cluster { border: 1px solid #dce2ef; background: #fff; border-radius: 12px; padding: 18px; min-width: 0; }
+.cluster-intro { display: flex; justify-content: space-between; gap: 14px; }
+.cluster-intro > div:first-child { min-width: 0; }
+.cluster-image-area { flex: 0 0 auto; display: flex; gap: 5px; align-items: flex-start; }
+.cluster-image-area img { width: 112px; aspect-ratio: 16 / 9; border-radius: 7px; object-fit: cover; }
+.cluster-badge { color: #315dc8; margin-bottom: 7px; }
+.cluster-source { color: #647089; font-size: 12px; font-weight: 650; margin: 0 0 5px; }
+.cluster-intro h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+.cluster-intro h2 a, .cluster-coverage li a { color: #202638; overflow-wrap: anywhere; }
+.cluster-intro h2 a:hover, .cluster-coverage li a:hover { color: #315dc8; }
+.cluster-coverage { margin-top: 16px; border-top: 1px solid #e0e5ef; }
+.cluster-coverage summary { cursor: pointer; font-size: 14px; font-weight: 650; color: #315dc8; padding-top: 12px; }
+.cluster-coverage summary:focus-visible { outline: 3px solid #7196ee; outline-offset: 3px; }
+.cluster-coverage ul { list-style: none; padding: 0; margin: 7px 0 0; }
+.cluster-coverage li { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 11px 0; border-bottom: 1px solid #edf0f5; font-size: 15px; }
+.cluster-coverage li:last-child { border-bottom: 0; padding-bottom: 0; }
+.other-headlines { margin: 12px 0 0; font-size: 21px; }
+.trending-feed .news-feed { margin-top: 0; }
+@media (max-width: 540px) {
+  .story-cluster { padding: 14px; }
+  .cluster-intro h2 { font-size: 18px; }
+  .cluster-image-area img { display: none; }
+}
+[data-theme='dark'] .story-cluster { background: #1c2533; border-color: #303d51; }
+[data-theme='dark'] .cluster-badge, [data-theme='dark'] .cluster-coverage summary { color: #a8c1ff; }
+[data-theme='dark'] .cluster-source { color: #aebbd0; }
+[data-theme='dark'] .cluster-intro h2 a, [data-theme='dark'] .cluster-coverage li a { color: #e7edf8; }
+[data-theme='dark'] .cluster-intro h2 a:hover, [data-theme='dark'] .cluster-coverage li a:hover { color: #a8c1ff; }
+[data-theme='dark'] .cluster-coverage, [data-theme='dark'] .cluster-coverage li { border-color: #303d51; }

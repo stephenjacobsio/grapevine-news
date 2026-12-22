@@ -17,3 +17,14 @@ h1 { margin: 4px 0 10px; font-size: 32px; letter-spacing: -.035em; }
 [data-theme='dark'] .source-filter { color: #aebbd0; }
 [data-theme='dark'] .source-filter select { background: #1c2533; border-color: #36445b; color: #dce6f8; }
 [data-theme='dark'] .feed-notice { color: #f6d78c; border-color: #65552b; background: #352b19; }
+.interest-panel,.account-note { padding: 16px; margin: 12px 0; border: 1px solid #dce2ef; border-radius: 12px; background: #fff; }
+.interest-panel h2,.account-note h2 { font-size: 17px; margin: 0 0 12px; }
+.interest-panel h2:not(:first-child) { margin-top: 15px; }
+.interest-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.interest-list button[aria-pressed=true] { border-color: #315dc8; color: #315dc8; background: #eaf0ff; }
+.account-note h2 { margin-top: 6px; }
+.account-note p:last-child { margin-bottom: 0; }
+.history-remove { background: transparent; border: 0; padding-left: 10px; color: #315dc8; }
+[data-theme='dark'] .interest-panel,[data-theme='dark'] .account-note { border-color: #303d51; background: #1c2533; }
+[data-theme='dark'] .interest-list button[aria-pressed=true] { border-color: #86aaff; color: #b6cdff; background: #27354a; }
+[data-theme='dark'] .history-remove { color: #b6cdff; }
