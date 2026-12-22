@@ -1,10 +1,10 @@
 .article-list { display: grid; gap: 12px; margin-top: 18px; }
 .article-card { overflow: hidden; background: white; border: 1px solid #e0e5ef; border-radius: 12px; display: flex; min-width: 0; }
-.article-image { width: 160px; min-height: 120px; object-fit: cover; }
+.article-image { width: 180px; aspect-ratio: 16 / 9; object-fit: cover; flex-shrink: 0; align-self: center; margin: 12px; border-radius: 7px; }
 .article-body { padding: 19px; min-width: 0; }
 .publish-date { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #647089; }
 .article-card h2 { font-size: 19px; font-weight: 670; line-height: 1.4; margin: 0; }
 .article-card h2 a { color: #202638; }
 .article-card h2 a:hover { color: #315dc8; }
 .card-text { font-size: 14px; margin: 8px 0 0; line-height: 1.5; color: #5b657a; }
-@media (max-width: 520px) { .article-image { width: 100px; } .article-body { padding: 14px; } .article-card h2 { font-size: 17px; } }
+@media (max-width: 520px) { .article-image { width: 100px; margin: 8px; } .article-body { padding: 14px; } .article-card h2 { font-size: 17px; } }

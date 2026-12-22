@@ -10,7 +10,10 @@ const feeds = {
   technology: `${bbc}/technology/rss.xml`,
   health: `${bbc}/health/rss.xml`,
 };
-const parser = new Parser({ timeout: 8000 });
+const parser = new Parser({
+  timeout: 8000,
+  customFields: { item: [['media:thumbnail', 'thumbnail', { keepArray: true }]] },
+});
 const cache = new Map();
 const TTL = 5 * 60 * 1000;
 
@@ -21,20 +24,26 @@ function safeUrl(value) {
   } catch { return ''; }
 }
 
+function rssArticle(item, category) {
+  return {
+    title: item.title || '',
+    url: safeUrl(item.link),
+    urlToImage: safeUrl(item.thumbnail?.[0]?.$?.url),
+    publishedAt: item.isoDate || item.pubDate || null,
+    source: { name: category === 'sports' ? 'BBC Sport' : 'BBC News' },
+  };
+}
+
 async function readFeed(category) {
   const url = feeds[category];
   const saved = cache.get(url);
   if (saved && Date.now() - saved.time < TTL) return saved.articles;
-  // Publisher-provided links and headlines only; no article scraping.
+  // Use publisher-provided links, headlines and embedded thumbnails; no article scraping.
   const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('News feed temporarily unavailable');
   const feed = await parser.parseString(await response.text());
-  const articles = feed.items.map(item => ({
-    title: item.title || '',
-    url: safeUrl(item.link),
-    publishedAt: item.isoDate || item.pubDate || null,
-    source: { name: category === 'sports' ? 'BBC Sport' : 'BBC News' },
-  })).filter(item => item.title && item.url);
+  const articles = feed.items.map(item => rssArticle(item, category))
+    .filter(item => item.title && item.url);
   cache.set(url, { time: Date.now(), articles });
   return articles;
 }
@@ -79,4 +88,4 @@ async function getNews({ category = 'general', query = '', key = process.env.NEW
   return [...unique.values()].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
 }
 
-module.exports = { getNews, safeUrl, feeds };
+module.exports = { getNews, safeUrl, feeds, rssArticle };

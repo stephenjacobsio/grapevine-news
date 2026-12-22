@@ -1,12 +1,19 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('../server');
-const { safeUrl, getNews } = require('../services/news');
+const { safeUrl, getNews, rssArticle } = require('../services/news');
 const { weatherLabel } = require('../services/weather');
 
 test('external links are restricted to HTTP(S)', () => {
   assert.equal(safeUrl('javascript:alert(1)'), '');
   assert.equal(safeUrl('https://example.com/story'), 'https://example.com/story');
+});
+
+test('RSS cards retain safe publisher-provided thumbnails', () => {
+  const item = { title: 'Headline', link: 'https://example.com/story', thumbnail: [{ $: { url: 'https://example.com/thumbnail.jpg' } }] };
+  assert.equal(rssArticle(item, 'general').urlToImage, 'https://example.com/thumbnail.jpg');
+  assert.equal(rssArticle({ ...item, thumbnail: [] }, 'general').urlToImage, '');
+  assert.equal(rssArticle({ ...item, thumbnail: [{ $: { url: 'javascript:alert(1)' } }] }, 'general').urlToImage, '');
 });
 
 test('unknown feed category is rejected before requesting the network', async () => {

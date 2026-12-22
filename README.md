@@ -26,7 +26,7 @@ Open http://localhost:3001.
 
 ## News and weather
 
-- The default, key-free news provider reads BBC News and BBC Sport's published RSS headlines, retaining publisher attribution and links to the original stories. Search filters the current category feeds, not the entire web. Intended for personal, non-commercial use; see [BBC feed terms](https://downloads.bbc.co.uk/usingthebbc/bbc_terms_of_use_19September2022english.pdf#page=20). Business use requires appropriate permission.
+- The default, key-free news provider reads BBC News and BBC Sport's published RSS headlines and embedded thumbnails, retaining publisher attribution and links to the original stories. Search filters the current category feeds, not the entire web. Intended for personal, non-commercial use; see [BBC feed terms](https://downloads.bbc.co.uk/usingthebbc/bbc_terms_of_use_19September2022english.pdf#page=20). Business use requires appropriate permission.
 - Optional multi-publisher search and news via [NewsAPI](https://newsapi.org/): copy `.env.example` to `.env` and set `NEWS_API_KEY` using your own key. The key stays on the server. The free developer plan is for local development and testing only; production requires a suitable licensed plan. See [NewsAPI pricing](https://newsapi.org/pricing).
 - Weather comes from [Open-Meteo](https://open-meteo.com/) with attribution. It starts with Los Angeles and only requests device location when you choose “Use my location.” The free weather endpoint is for non-commercial use.
 - Previous credentials and the retired Dark Sky integration have been removed from the current source. Old keys should be revoked with their providers because repository history may still expose them.
