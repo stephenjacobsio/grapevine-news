@@ -28,11 +28,11 @@ test('weather code mapping', () => {
 test('API routes validate inputs, pass parameters, and surface upstream failures', async (t) => {
   const calls = [];
   const app = createApp({
-    news: async ({ category, query }) => {
-      calls.push([category, query]);
+    news: async ({ category, query, source }) => {
+      calls.push([category, query, source]);
       if (category === 'fail') throw Error('private upstream error');
       if (category === 'invalid') throw RangeError('Unknown category');
-      return [{ title: 'Test article', source: { name: 'Test' }, url: 'https://example.com/article' }];
+      return { articles: [{ title: 'Test article', source: { name: 'Test' }, url: 'https://example.com/article' }], sources: [], stale: false, unavailableSources: [] };
     },
     weather: async (latitude, longitude) => ({ latitude, longitude, daily: [] }),
   });
@@ -42,10 +42,12 @@ test('API routes validate inputs, pass parameters, and surface upstream failures
   const base = 'http://127.0.0.1:' + server.address().port;
   const headlines = await fetch(base + '/api/news');
   assert.equal(headlines.status, 200);
-  assert.equal((await headlines.json())[0].title, 'Test article');
+  assert.equal((await headlines.json()).articles[0].title, 'Test article');
   assert.equal((await fetch(base + '/api/news/category?category=technology')).status, 200);
   assert.equal((await fetch(base + '/api/news/search?queryString=C%23%20and%20.NET')).status, 200);
-  assert.deepEqual(calls, [['general', ''], ['technology', ''], ['general', 'C# and .NET']]);
+  assert.deepEqual(calls, [['general', '', 'all'], ['technology', '', 'all'], ['general', 'C# and .NET', 'all']]);
+  assert.equal((await fetch(base + '/api/news?source=bbc')).status, 200);
+  assert.deepEqual(calls.at(-1), ['general', '', 'bbc']);
   assert.equal((await fetch(base + '/api/news?category=invalid')).status, 400);
   assert.equal((await fetch(base + '/api/news?category=fail')).status, 502);
   const weather = await fetch(base + '/api/weather?latitude=34&longitude=-118');

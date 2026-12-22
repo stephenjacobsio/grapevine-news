@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import categories from './categories/categories';
 import './navigation.css';
 
-export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme }) {
+export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], savedView, savedCount, onSaved }) {
   const [search, setSearch] = useState(query);
   useEffect(() => setSearch(query), [query]);
+  const favoriteLabels = categories.filter(label => favorites.includes(label.toLowerCase()));
+  const otherLabels = categories.filter(label => !favorites.includes(label.toLowerCase()));
   return (
     <header className="site-header">
       <div className="nav-container">
@@ -18,10 +20,11 @@ export default function Navigation({ category, query, onCategoryChange, onSearch
         </button>
       </div>
       <nav className="categories" aria-label="News categories">
-        {['Top stories', ...categories].map(label => {
+        {['Top stories', ...favoriteLabels, ...otherLabels].map(label => {
           const value = label === 'Top stories' ? 'general' : label.toLowerCase();
-          return <button key={value} aria-pressed={!query && category === value} onClick={() => { setSearch(''); onCategoryChange(value); }}>{label}</button>;
+          return <button key={value} aria-pressed={!savedView && !query && category === value} onClick={() => { setSearch(''); onCategoryChange(value); }}>{favorites.includes(value) && <span aria-hidden="true">★ </span>}{label}</button>;
         })}
+        <button className="saved-tab" aria-pressed={savedView} onClick={onSaved}>Saved <span className="saved-count">{savedCount}</span></button>
       </nav>
     </header>
   );

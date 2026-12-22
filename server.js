@@ -1,9 +1,9 @@
 const express = require('express');
 const path = require('node:path');
-const { getNews } = require('./services/news');
+const { getNewsResult } = require('./services/news');
 const { getWeather } = require('./services/weather');
 
-function createApp({ news = getNews, weather = getWeather } = {}) {
+function createApp({ news = getNewsResult, weather = getWeather } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -11,11 +11,12 @@ function createApp({ news = getNews, weather = getWeather } = {}) {
   const serveNews = async (req, res) => {
     const category = req.query.category || 'general';
     const query = req.query.queryString || '';
-    if (typeof category !== 'string' || typeof query !== 'string' || query.length > 120) {
+    const source = req.query.source || 'all';
+    if (typeof category !== 'string' || typeof query !== 'string' || query.length > 120 || typeof source !== 'string' || source.length > 50) {
       return res.status(400).json({ error: 'Invalid news query' });
     }
     try {
-      res.json(await news({ category, query: query.trim() }));
+      res.json(await news({ category, query: query.trim(), source }));
     } catch (error) {
       res.status(error instanceof RangeError ? 400 : 502).json({ error: error instanceof RangeError ? error.message : 'News is temporarily unavailable. Please try again.' });
     }
