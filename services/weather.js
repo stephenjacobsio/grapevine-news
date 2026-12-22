@@ -20,14 +20,14 @@ function weatherIcon(code) {
   return '🌧️';
 }
 
-async function getWeather(latitude, longitude) {
+async function fetchWeather(latitude, longitude, fetchImpl) {
   const params = new URLSearchParams({
     latitude: String(latitude), longitude: String(longitude),
     current: 'temperature_2m,weather_code',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min',
     temperature_unit: 'fahrenheit', timezone: 'auto', forecast_days: '7',
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+  const response = await fetchImpl(`https://api.open-meteo.com/v1/forecast?${params}`, {
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error('Weather forecast temporarily unavailable');
@@ -44,4 +44,41 @@ async function getWeather(latitude, longitude) {
   };
 }
 
-module.exports = { getWeather, weatherLabel, weatherIcon };
+// A short-lived, bounded cache avoids fetching the same forecast for every visit.
+const DEFAULT_COORDINATES = [34.052235, -118.243683];
+
+function createWeatherService({ fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 10 * 60 * 1000, staleMs = 2 * 60 * 60 * 1000 } = {}) {
+  const cache = new Map();
+  const pending = new Map();
+
+  function getWeather(latitude, longitude) {
+    // Forecast grids are larger than a few decimal places; normalize to share cache entries.
+    const lat = Number(latitude).toFixed(2);
+    const lon = Number(longitude).toFixed(2);
+    const key = lat + ',' + lon;
+    const entry = cache.get(key);
+    if (entry && now() - entry.time < ttlMs) return Promise.resolve({ ...entry.data, stale: false });
+    if (!pending.has(key)) {
+      const request = fetchWeather(lat, lon, fetchImpl).then(data => {
+        const time = now();
+        const result = { ...data, updatedAt: new Date(time).toISOString() };
+        cache.delete(key);
+        cache.set(key, { time, data: result });
+        if (cache.size > 100) cache.delete(cache.keys().next().value);
+        return { ...result, stale: false };
+      }).finally(() => pending.delete(key));
+      pending.set(key, request);
+    }
+    const request = pending.get(key);
+    if (entry && now() - entry.time < staleMs) {
+      // Return a usable forecast immediately; refresh asynchronously.
+      request.catch(() => {});
+      return Promise.resolve({ ...entry.data, stale: true });
+    }
+    return request;
+  }
+  return { getWeather };
+}
+
+const service = createWeatherService();
+module.exports = { ...service, createWeatherService, weatherLabel, weatherIcon, DEFAULT_COORDINATES };

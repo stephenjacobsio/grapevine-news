@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('node:path');
 const { getNewsResult } = require('./services/news');
-const { getWeather } = require('./services/weather');
+const { getWeather, DEFAULT_COORDINATES } = require('./services/weather');
 
 function createApp({ news = getNewsResult, weather = getWeather } = {}) {
   const app = express();
@@ -45,7 +45,11 @@ function createApp({ news = getNewsResult, weather = getWeather } = {}) {
 
 if (require.main === module) {
   const port = process.argv.includes('--dev') ? 3001 : Number(process.env.PORT || 3001);
-  createApp().listen(port, () => console.log(`Grapevine listening on port ${port}`));
+  createApp().listen(port, () => {
+    console.log(`Grapevine listening on port ${port}`);
+    // Warm the default forecast while the app loads; do not request visitor location.
+    getWeather(...DEFAULT_COORDINATES).catch(() => {});
+  });
 }
 
 module.exports = { createApp };
