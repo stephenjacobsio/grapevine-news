@@ -100,10 +100,7 @@ export default function App() {
         <section className="column-news" aria-busy={!savedView && loading}>
           <div className="section-heading">
             <div><p className="eyebrow">{savedView ? 'Your reading list' : 'Your daily briefing'}</p><h1>{heading}</h1></div>
-            {!savedView && <div className="feed-actions">
-              {!query && category !== 'general' && <button className="text-button" aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Favorited' : '☆ Favorite'}</button>}
-              <button className="text-button" onClick={() => setRevision(n => n + 1)} disabled={loading}>{loading ? 'Refreshing…' : 'Refresh'}</button>
-            </div>}
+            {!savedView && !query && category !== 'general' && <button className="text-button" aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Favorited' : '☆ Favorite'}</button>}
           </div>
           {savedView ? <p className="source-note">Articles are saved in this browser. Open them at their original publishers or remove them from your reading list.</p> :
             <>

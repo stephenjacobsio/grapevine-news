@@ -9,8 +9,6 @@ h1 { margin: 4px 0 10px; font-size: 32px; letter-spacing: -.035em; }
 .status button { border: none; color: #315dc8; background: transparent; font-weight: 600; }
 .site-footer { padding: 26px; text-align: center; font-size: 12px; color: #68758a; border-top: 1px solid #e2e6ef; }
 @media (max-width: 800px) { .content-container { grid-template-columns: minmax(0,1fr); margin-top: 22px; padding: 0 16px; } h1 { font-size: 26px; } }
-.feed-actions { display: flex; gap: 8px; align-items: center; }
-.feed-actions button:disabled { cursor: wait; opacity: .75; }
 .feed-controls { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .source-filter { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #536078; }
 .source-filter select { max-width: 220px; color: #263854; border: 1px solid #dbe0eb; border-radius: 8px; background: white; padding: 7px 10px; }
