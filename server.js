@@ -1,62 +1,50 @@
 const express = require('express');
-const path = require('path');
-const fetch = require('node-fetch');
+const path = require('node:path');
+const { getNews } = require('./services/news');
+const { getWeather } = require('./services/weather');
 
-const app = express();
+function createApp({ news = getNews, weather = getWeather } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
 
-app.set('port', process.env.PORT || 3001);
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  const serveNews = async (req, res) => {
+    const category = req.query.category || 'general';
+    const query = req.query.queryString || '';
+    if (typeof category !== 'string' || typeof query !== 'string' || query.length > 120) {
+      return res.status(400).json({ error: 'Invalid news query' });
+    }
+    try {
+      res.json(await news({ category, query: query.trim() }));
+    } catch (error) {
+      res.status(error instanceof RangeError ? 400 : 502).json({ error: error instanceof RangeError ? error.message : 'News is temporarily unavailable. Please try again.' });
+    }
+  };
+  app.get('/api/news', serveNews);
+  app.get('/api/news/category', serveNews);
+  app.get('/api/news/search', serveNews);
 
-// Serve static files in production
-if (process.env.NODE_ENV === 'production') {
-  app.use(express.static('client/build'));
+  app.get('/api/weather', async (req, res) => {
+    const lat = Number(req.query.latitude ?? 34.052235);
+    const lon = Number(req.query.longitude ?? -118.243683);
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) {
+      return res.status(400).json({ error: 'Invalid coordinates' });
+    }
+    try {
+      res.json(await weather(lat, lon));
+    } catch {
+      res.status(502).json({ error: 'Weather is temporarily unavailable. Please try again.' });
+    }
+  });
+
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown API route' }));
+  app.use(express.static(path.join(__dirname, 'client', 'build')));
+  return app;
 }
 
-// Index Route
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '/client/public/index.html'),
-   (err) => {
-     if (err) {
-       res.status(500).send(err);
-     }
-   });
-});
+if (require.main === module) {
+  const port = process.argv.includes('--dev') ? 3001 : Number(process.env.PORT || 3001);
+  createApp().listen(port, () => console.log(`Grapevine listening on port ${port}`));
+}
 
-app.get('/api/news', async (req, res) => {
-  const newsAPIkey = 'b3d4b1b9e75145cbaa401b5a33452c56';
-  const sources = req.query.sourceList;
-  const data = await fetch(`https://newsapi.org/v2/top-headlines?sources=${sources}&sortBy=publishedAt&apiKey=${newsAPIkey}`);
-  const news = await data.json();
-
-  res.send(news.articles);
-});
-
-app.get('/api/news/category', async (req, res) => {
-  const newsAPIkey = 'b3d4b1b9e75145cbaa401b5a33452c56';
-  const category = req.query.category;
-  const data = await fetch(`https://newsapi.org/v2/top-headlines?country=us&category=${category}&apiKey=${newsAPIkey}`);
-  const news = await data.json();
-
-  res.send(news.articles);
-});
-
-app.get('/api/news/search', async (req, res) => {
-  const newsAPIkey = 'b3d4b1b9e75145cbaa401b5a33452c56';
-  const queryString = req.query.queryString;
-  const sources = req.query.sourceList;
-  const data = await fetch(`https://newsapi.org/v2/everything?language=en&q=${queryString}&sources=${sources}&sortBy=publishedAt&apiKey=${newsAPIkey}`);
-  const news = await data.json();
-
-  res.send(news.articles);
-});
-
-app.get('/api/weather', async(req, res) => {
-  const weatherAPIkey = 'a5fba080fd2d698d40c4ae5d11d15d5b';
-  const lat = req.query.latitude ? req.query.latitude : '34.052235';
-  const long = req.query.longitude ? req.query.longitude : '-118.243683';
-  const response = await fetch(`https://api.darksky.net/forecast/${weatherAPIkey}/${lat},${long}`);
-  const data = await response.json();
-
-  res.send(data);
-});
-
-app.listen(app.get('port'));
+module.exports = { createApp };

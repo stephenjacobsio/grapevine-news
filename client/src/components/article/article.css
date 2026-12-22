@@ -1,26 +1,10 @@
-.article-image{
-    border-radius: 10px;
-    width:100%;
-    height:90%;
-    object-fit: cover;
-    box-sizing: inherit;
-}
-.publish-date{
-    font-size: 15px !important;
-    color: #adb5bd !important;
-}
-.article-actions{
-    color: #999;
-    margin-top:10px;
-    background-color: whitesmoke;
-    border-top: 1px solid #607d8b1f;
-    margin-top: 0px !important;
-}
-.article-actions i{
-    margin-right:10px;
-    margin-top:10px;
-}
-.card-text{
-    font-size: 15px !important;
-    margin-bottom:10px !important;
-}
+.article-list { display: grid; gap: 12px; margin-top: 18px; }
+.article-card { overflow: hidden; background: white; border: 1px solid #e0e5ef; border-radius: 12px; display: flex; min-width: 0; }
+.article-image { width: 160px; min-height: 120px; object-fit: cover; }
+.article-body { padding: 19px; min-width: 0; }
+.publish-date { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #647089; }
+.article-card h2 { font-size: 19px; font-weight: 670; line-height: 1.4; margin: 0; }
+.article-card h2 a { color: #202638; }
+.article-card h2 a:hover { color: #315dc8; }
+.card-text { font-size: 14px; margin: 8px 0 0; line-height: 1.5; color: #5b657a; }
+@media (max-width: 520px) { .article-image { width: 100px; } .article-body { padding: 14px; } .article-card h2 { font-size: 17px; } }

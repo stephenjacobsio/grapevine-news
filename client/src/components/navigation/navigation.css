@@ -1,62 +1,13 @@
-header{
-  background-color:#fafafb !important;
-}
-
-.logo-title {
-  font-family: 'Pacifico', cursive !important;
-  font-size: 40px;
-  line-height: 0.86;
-  text-decoration: none !important;
-  color: #598cffe6 !important;
-}
-
-.Navigation-inputInput-8 {
-  width: 120px;
-  background-color: aliceblue !important;
-}
-
-.MuiAppBar-colorPrimary {
-  color: rgb(7, 7, 7) !important;
-}
-
-.Navigation-searchIcon-6 {
-  width: 72px;
-  height: 100%;
-  display: flex;
-  position: absolute;
-  align-items: center;
-  pointer-events: none;
-  justify-content: center;
-  z-index:100000 !important;
-}
-
-.header-logo{
-    margin-right: 24px;
-  }
-.category-drawer{
-  width: 300px !important;
-  z-index: o;
-}
-.list-item span, .list-item i{
-  font-size:1.2rem;
-}
-.category-header{
-  margin-top:57px;
-  padding-left:10px;
-  padding:15px;
-  background-color: #e7e7e7;
-  color: #6a6a6a;
-  width:100%;
-  height:30px;
-  font-size:22px;
-  line-height:2;
-}
-.category-header div{
-  margin-left:12px;
-}
-.category-header span{
-  margin-left:5px;
-}
-
-
-
+.site-header { background: #fff; border-bottom: 1px solid #e0e5ef; }
+.nav-container { max-width: 1160px; margin: auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.logo-title { font-size: 32px; line-height: 1; font-weight: 800; font-family: Georgia, serif; font-style: italic; letter-spacing: -.07em; color: #4679d7; white-space: nowrap; }
+.logo-title span { color: #6b4fb6; }
+.logo-title:hover { text-decoration: none; }
+.search-form { display: flex; width: min(460px, 100%); background: #f5f6fa; border: 1px solid #dce2ed; border-radius: 9px; overflow: hidden; }
+.search-form input { width: 100%; min-width: 0; padding: 11px; border: 0; background: transparent; outline-offset: -3px; }
+.search-form button { color: white; background: #315dc8; border: 0; padding: 0 16px; font-weight: 600; }
+.categories { max-width: 1160px; margin: auto; padding: 0 24px; display: flex; gap: 4px; overflow-x: auto; }
+.categories button { flex: 0 0 auto; background: transparent; border: 0; border-bottom: 3px solid transparent; color: #58647a; padding: 12px 15px; font-weight: 550; }
+.categories button[aria-pressed="true"] { color: #315dc8; border-bottom-color: #315dc8; }
+.categories button:hover { color: #315dc8; background: #f5f7fd; }
+@media (max-width: 600px) { .nav-container { flex-wrap: wrap; padding: 16px; gap: 14px; } .search-form { width: 100%; } .categories { padding: 0 12px; } }

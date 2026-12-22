@@ -1,34 +1,7 @@
-import axios from 'axios';
-
-class NewsService {
-  static async getNews(sources) {
-    const request = await axios.get('/api/news', {
-      params: {
-        sourceList: sources,
-      },
-    });
-    return request.data;
-  }
-
-  static async searchNews(query, sources) {
-    const request = await axios.get('/api/news/search', {
-      params: {
-        queryString: query,
-        sourceList: sources,
-      },
-    });
-    return request.data;
-  }
-
-  static async getNewsByCategory(categoryString) {
-    const request = await axios.get('/api/news/category', {
-      params: {
-        category: categoryString,
-      },
-    });
-
-    return request.data;
-  }
+export async function getNews({ category, query, signal }) {
+  const params = new URLSearchParams({ category, queryString: query });
+  const response = await fetch(`/api/news?${params}`, { signal });
+  const data = await response.json();
+  if (!response.ok || !Array.isArray(data)) throw new Error(data.error || 'Unable to load news');
+  return data;
 }
-
-export default NewsService;
