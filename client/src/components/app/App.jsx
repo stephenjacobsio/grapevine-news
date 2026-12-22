@@ -6,6 +6,16 @@ import { getNews } from '../../services/news.service';
 import './App.css';
 
 export default function App() {
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('grapevine-theme');
+    return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
+    localStorage.setItem('grapevine-theme', darkMode ? 'dark' : 'light');
+  }, [darkMode]);
+
   const [category, setCategory] = useState('general');
   const [query, setQuery] = useState('');
   const [articles, setArticles] = useState([]);
@@ -33,7 +43,7 @@ export default function App() {
 
   return (
     <>
-      <Navigation category={category} query={query} onCategoryChange={changeCategory} onSearch={search} />
+      <Navigation category={category} query={query} onCategoryChange={changeCategory} onSearch={search} darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)} />
       <main className="content-container">
         <section className="column-news" aria-busy={loading}>
           <div className="section-heading">
