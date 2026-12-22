@@ -5,13 +5,16 @@ import News from '../news/news';
 import categories from '../navigation/categories/categories';
 import { DiscoveryFilters, TrendingStories } from '../discovery/discovery';
 import { getNews } from '../../services/news.service';
-import { useReadingAccount } from '../../services/account.service';
 import { readStored, storeValue, toggleBookmark, toggleFavorite } from '../../utils/preferences.mjs';
 import { filterArticles } from '../../utils/discovery.mjs';
 import { personalRequests, combinePersonalFeeds, recordArticleOpen } from '../../utils/personal-feed.mjs';
 import './App.css';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000;
+const storedArray = key => {
+  const value = readStored(key, []);
+  return Array.isArray(value) ? value : [];
+};
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(() => {
@@ -23,8 +26,14 @@ export default function App() {
     localStorage.setItem('grapevine-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  const account = useReadingAccount();
-  const { bookmarks, setBookmarks, favorites, setFavorites, favoritePublishers, setFavoritePublishers, history, setHistory } = account;
+  const [bookmarks, setBookmarks] = useState(() => storedArray('grapevine-bookmarks'));
+  const [favorites, setFavorites] = useState(() => storedArray('grapevine-favorites'));
+  const [favoritePublishers, setFavoritePublishers] = useState(() => storedArray('grapevine-favorite-publishers'));
+  const [history, setHistory] = useState(() => storedArray('grapevine-history'));
+  useEffect(() => storeValue('grapevine-bookmarks', bookmarks), [bookmarks]);
+  useEffect(() => storeValue('grapevine-favorites', favorites), [favorites]);
+  useEffect(() => storeValue('grapevine-favorite-publishers', favoritePublishers), [favoritePublishers]);
+  useEffect(() => storeValue('grapevine-history', history), [history]);
   const [view, setView] = useState('feed');
   const [category, setCategory] = useState('general');
   const [query, setQuery] = useState('');
@@ -113,24 +122,23 @@ export default function App() {
     <>
       <Navigation category={category} query={query} onCategoryChange={changeCategory} onSearch={search}
         darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)}
-        favorites={favorites} view={view} savedCount={bookmarks.length} onViewChange={changeView} account={account} />
+        favorites={favorites} view={view} savedCount={bookmarks.length} onViewChange={changeView} />
       <main className="content-container">
-        <section className="column-news" aria-busy={!localView && loading || account.accountLoading}>
+        <section className="column-news" aria-busy={!localView && loading}>
           <div className="section-heading">
             <div><p className="eyebrow">{localView ? 'Your reading list' : 'Your daily briefing'}</p><h1>{heading}</h1></div>
-            {view === 'feed' && !query && category !== 'general' && <button className="text-button" disabled={account.accountLoading} aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Following' : '☆ Follow topic'}</button>}
+            {view === 'feed' && !query && category !== 'general' && <button className="text-button" aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Following' : '☆ Follow topic'}</button>}
             {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
-            {historyView && history.length > 0 && <button className="text-button" disabled={account.accountLoading} onClick={() => setHistory([])}>Clear history</button>}
+            {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
-          {account.syncError && <div className="feed-notice" role="status">{account.syncError} <button className="text-button" onClick={account.retrySync}>Retry sync</button></div>}
           {personalView && <>
             <p className="source-note">Follow topics and publishers to bring their latest headlines to the top of this feed. Other top stories stay available.</p>
             {(showInterests || (!favorites.length && !favoritePublishers.length)) && <div className="interest-panel">
-              <h2>Topics</h2><div className="interest-list">{categories.map(label => <button key={label} className="text-button" disabled={account.accountLoading} aria-pressed={favorites.includes(label.toLowerCase())} onClick={() => setFavorites(items => toggleFavorite(items, label.toLowerCase()))}>{label}</button>)}</div>
-              <h2>Publishers</h2><div className="interest-list">{feed.sources.map(item => <button key={item.id} className="text-button" disabled={account.accountLoading} aria-pressed={favoritePublishers.includes(item.id)} onClick={() => followPublisher(item.id)}>{item.name}</button>)}</div>
+              <h2>Topics</h2><div className="interest-list">{categories.map(label => <button key={label} className="text-button" aria-pressed={favorites.includes(label.toLowerCase())} onClick={() => setFavorites(items => toggleFavorite(items, label.toLowerCase()))}>{label}</button>)}</div>
+              <h2>Publishers</h2><div className="interest-list">{feed.sources.map(item => <button key={item.id} className="text-button" aria-pressed={favoritePublishers.includes(item.id)} onClick={() => followPublisher(item.id)}>{item.name}</button>)}</div>
             </div>}
           </>}
-          {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} {account.user ? 'Your list is synced to your account.' : 'Your list is stored in this browser.'}</p> :
+          {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} Your list is stored in this browser.</p> :
             <>
               <div className="feed-controls">
                 <label className="source-filter">Publisher
@@ -139,7 +147,7 @@ export default function App() {
                     {feed.sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
-                {source !== 'all' && <button className="text-button" disabled={account.accountLoading} aria-pressed={favoritePublishers.includes(source)} onClick={() => followPublisher(source)}>{favoritePublishers.includes(source) ? '★ Following' : '☆ Follow publisher'}</button>}
+                {source !== 'all' && <button className="text-button" aria-pressed={favoritePublishers.includes(source)} onClick={() => followPublisher(source)}>{favoritePublishers.includes(source) ? '★ Following' : '☆ Follow publisher'}</button>}
                 <DiscoveryFilters dateRange={dateRange} onDateRangeChange={setDateRange} sort={sort} onSortChange={setSort} recommended={personalView} />
               </div>
               {query && <p className="source-note">Search covers available headlines, not the entire web.</p>}
@@ -153,11 +161,6 @@ export default function App() {
         </section>
         <aside className="column-weather">
           <Weather />
-          <section className="account-note">
-            <p className="eyebrow">Your account</p>
-            <h2>{account.user ? 'Synced reading list' : 'Read anywhere'}</h2>
-            <p className="source-note">{account.user ? 'Bookmarks, interests and opened articles are linked to your account.' : account.configured ? 'Sign in with Google to keep saved articles, interests and history across devices, or keep reading as a guest.' : 'Guest mode. Google sign-in and cloud sync become available once Supabase is configured.'}</p>
-          </section>
         </aside>
       </main>
       <footer className="site-footer">Grapevine · A personal news reader by Stephen Jacobs</footer>

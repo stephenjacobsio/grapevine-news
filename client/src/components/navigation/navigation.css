@@ -34,11 +34,6 @@
 [data-theme='dark'] .saved-count { background: #2e405c; color: #b6cdff; }
 
 .header-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
-.account-toggle { border: 1px solid #dce2ed; padding: 10px 12px; border-radius: 9px; color: #315dc8; background: #fff; font-size: 14px; font-weight: 650; white-space: nowrap; }
-.account-toggle:hover:not(:disabled) { background: #eef3ff; }
-.account-toggle:disabled { opacity: .6; cursor: default; }
-[data-theme='dark'] .account-toggle { background: #1c2533; color: #b6cdff; border-color: #36445b; }
-[data-theme='dark'] .account-toggle:hover:not(:disabled) { background: #27354a; }
 @media (max-width: 760px) {
   .nav-container { flex-wrap: wrap; gap: 12px; }
   .header-actions { margin-left: auto; }
@@ -46,5 +41,5 @@
   .theme-toggle { position: static; }
 }
 @media (max-width: 420px) {
-  .header-actions { width: 100%; margin: 0; justify-content: space-between; }
+  .header-actions { margin-left: auto; }
 }

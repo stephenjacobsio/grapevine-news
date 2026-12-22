@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import categories from './categories/categories';
 import './navigation.css';
 
-export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], view, savedCount, onViewChange = () => {}, account = { configured: false } }) {
+export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], view, savedCount, onViewChange }) {
   const [search, setSearch] = useState(query);
   useEffect(() => setSearch(query), [query]);
   const favoriteLabels = categories.filter(label => favorites.includes(label.toLowerCase()));
@@ -24,8 +24,6 @@ export default function Navigation({ category, query, onCategoryChange, onSearch
         <button className="theme-toggle" type="button" aria-label="Dark mode" aria-pressed={darkMode} onClick={onToggleTheme}>
           <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span> <span>{darkMode ? 'Light' : 'Dark'}</span>
         </button>
-        {account.user ? <button type="button" className="account-toggle" onClick={account.signOut} title="Sign out" disabled={account.accountLoading}>Sign out</button> :
-          <button type="button" className="account-toggle" onClick={account.signIn} disabled={account.accountLoading || !account.configured} title={account.configured ? "Sign in with Google" : "Configure Supabase to enable Google sign-in"}>{account.accountLoading ? 'Connecting…' : 'Sign in with Google'}</button>}
         </div>
       </div>
       <nav className="categories" aria-label="News categories">
