@@ -32,3 +32,14 @@
 .saved-tab { margin-left: auto; }
 .saved-count { display: inline-block; padding: 1px 6px; font-size: 12px; border-radius: 10px; background: #eaf0ff; color: #315dc8; }
 [data-theme='dark'] .saved-count { background: #2e405c; color: #b6cdff; }
+
+.header-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
+@media (max-width: 760px) {
+  .nav-container { flex-wrap: wrap; gap: 12px; }
+  .header-actions { margin-left: auto; }
+  .search-form { order: 3; width: 100%; }
+  .theme-toggle { position: static; }
+}
+@media (max-width: 420px) {
+  .header-actions { margin-left: auto; }
+}

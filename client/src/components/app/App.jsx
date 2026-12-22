@@ -2,20 +2,18 @@ import React, { useEffect, useState } from 'react';
 import Navigation from '../navigation/navigation';
 import Weather from '../weather/weather';
 import News from '../news/news';
+import categories from '../navigation/categories/categories';
+import { DiscoveryFilters, TrendingStories } from '../discovery/discovery';
 import { getNews } from '../../services/news.service';
 import { readStored, storeValue, toggleBookmark, toggleFavorite } from '../../utils/preferences.mjs';
+import { filterArticles } from '../../utils/discovery.mjs';
+import { personalRequests, combinePersonalFeeds, recordArticleOpen } from '../../utils/personal-feed.mjs';
 import './App.css';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000;
-const cacheKey = (category, source) => `${category}:${source}`;
 const storedArray = key => {
   const value = readStored(key, []);
   return Array.isArray(value) ? value : [];
-};
-const formatTime = value => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 };
 
 export default function App() {
@@ -23,105 +21,147 @@ export default function App() {
     const saved = localStorage.getItem('grapevine-theme');
     return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
-
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
     localStorage.setItem('grapevine-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
+  const [bookmarks, setBookmarks] = useState(() => storedArray('grapevine-bookmarks'));
+  const [favorites, setFavorites] = useState(() => storedArray('grapevine-favorites'));
+  const [favoritePublishers, setFavoritePublishers] = useState(() => storedArray('grapevine-favorite-publishers'));
+  const [history, setHistory] = useState(() => storedArray('grapevine-history'));
+  useEffect(() => storeValue('grapevine-bookmarks', bookmarks), [bookmarks]);
+  useEffect(() => storeValue('grapevine-favorites', favorites), [favorites]);
+  useEffect(() => storeValue('grapevine-favorite-publishers', favoritePublishers), [favoritePublishers]);
+  useEffect(() => storeValue('grapevine-history', history), [history]);
+  const [view, setView] = useState('feed');
   const [category, setCategory] = useState('general');
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('all');
-  const [bookmarks, setBookmarks] = useState(() => storedArray('grapevine-bookmarks'));
-  const [favorites, setFavorites] = useState(() => storedArray('grapevine-favorites'));
-  const [savedView, setSavedView] = useState(false);
+  const [dateRange, setDateRange] = useState('all');
+  const [sort, setSort] = useState('newest');
   const [feed, setFeed] = useState({ articles: [], sources: [], stale: false, unavailableSources: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
-
-  useEffect(() => storeValue('grapevine-bookmarks', bookmarks), [bookmarks]);
-  useEffect(() => storeValue('grapevine-favorites', favorites), [favorites]);
+  const [showInterests, setShowInterests] = useState(false);
+  const savedView = view === 'saved';
+  const historyView = view === 'history';
+  const personalView = view === 'personal';
+  const trendingView = view === 'trending';
+  const localView = savedView || historyView;
+  const topicKey = personalView ? favorites.join(',') : '';
+  const publisherKey = personalView ? favoritePublishers.join(',') : '';
 
   useEffect(() => {
-    if (savedView) return;
+    if (localView) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') setRevision(n => n + 1);
     }, REFRESH_INTERVAL);
     return () => clearInterval(timer);
-  }, [savedView]);
+  }, [localView]);
 
   useEffect(() => {
-    if (savedView) return;
+    if (localView) return;
     const controller = new AbortController();
-    const key = cacheKey(category, source);
+    const key = personalView ? null : `${category}:${source}`;
     const snapshots = readStored('grapevine-feed-cache', {});
-    const cached = !query ? snapshots?.[key] : null;
+    const cached = key && !query ? snapshots?.[key] : null;
     setFeed(cached?.articles ? { ...cached, stale: true } : old => ({ ...old, articles: [] }));
     setLoading(true);
     setError('');
 
-    getNews({ category, query, source, signal: controller.signal })
-      .then(data => {
-        if (controller.signal.aborted) return;
-        setFeed(data);
-        setLoading(false);
-        if (!query && !data.stale) {
-          const current = readStored('grapevine-feed-cache', {});
-          const entries = Object.entries({ ...current, [key]: { ...data, articles: data.articles.slice(0, 60) } });
-          storeValue('grapevine-feed-cache', Object.fromEntries(entries.slice(-12)));
-        }
-      })
-      .catch(err => {
-        if (err.name !== 'AbortError' && !controller.signal.aborted) {
-          setError(err.message);
-          setLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [category, query, source, revision, savedView]);
+    const loadNews = async () => {
+      if (!personalView) return getNews({ category, query, source, signal: controller.signal });
+      const topics = topicKey.split(',').filter(Boolean);
+      const publishers = publisherKey.split(',').filter(Boolean);
+      const requests = personalRequests(topics, publishers, source);
+      const responses = await Promise.allSettled(requests.map(async pair => ({
+        category: pair.category, data: await getNews({ ...pair, query: '', signal: controller.signal }),
+      })));
+      const successful = responses.filter(result => result.status === 'fulfilled').map(result => result.value);
+      if (!successful.length) throw new Error('Your news feeds are temporarily unavailable.');
+      const data = combinePersonalFeeds(successful, topics, publishers);
+      data.stale ||= successful.length < responses.length;
+      return data;
+    };
 
-  const changeCategory = value => { setCategory(value); setQuery(''); setSavedView(false); setSource('all'); };
-  const search = value => { setCategory('general'); setQuery(value.trim()); setSavedView(false); };
-  const changeSource = value => { setSource(value); setSavedView(false); };
+    loadNews().then(data => {
+      if (controller.signal.aborted) return;
+      setFeed(data);
+      setLoading(false);
+      if (key && !query && !data.stale) {
+        const current = readStored('grapevine-feed-cache', {});
+        const entries = Object.entries({ ...current, [key]: { ...data, articles: data.articles.slice(0, 60) } });
+        storeValue('grapevine-feed-cache', Object.fromEntries(entries.slice(-12)));
+      }
+    }).catch(err => {
+      if (err.name !== 'AbortError' && !controller.signal.aborted) {
+        setError(err.message);
+        setLoading(false);
+      }
+    });
+    return () => controller.abort();
+  }, [category, query, source, revision, localView, personalView, topicKey, publisherKey]);
+
+  const changeView = value => { setView(value); setCategory('general'); setQuery(''); setSource('all'); setDateRange('all'); setSort(value === 'personal' ? 'recommended' : 'newest'); setShowInterests(false); };
+  const changeCategory = value => { changeView('feed'); setCategory(value); };
+  const search = value => { changeView('feed'); setQuery(value.trim()); };
   const favoriteCurrent = () => setFavorites(items => toggleFavorite(items, category));
+  const followPublisher = id => setFavoritePublishers(items => toggleFavorite(items, id));
   const saveArticle = article => setBookmarks(items => toggleBookmark(items, article));
-  const heading = savedView ? 'Saved articles' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
-  const articles = savedView ? bookmarks : feed.articles;
+  const recordRead = article => setHistory(items => recordArticleOpen(items, article));
+  const removeHistory = url => setHistory(items => items.filter(item => item.url !== url));
+  const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
+  const visibleArticles = localView ? (savedView ? bookmarks : history) : filterArticles(feed.articles, { dateRange, sort, source });
+  // On For you, keep preference ranking when reader chooses recommended ordering.
+  const articles = personalView && sort === 'recommended' ? feed.articles.filter(item => visibleArticles.includes(item)) : visibleArticles;
   const savedUrls = new Set(bookmarks.map(item => item.url));
 
   return (
     <>
       <Navigation category={category} query={query} onCategoryChange={changeCategory} onSearch={search}
         darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)}
-        favorites={favorites} savedView={savedView} savedCount={bookmarks.length}
-        onSaved={() => setSavedView(true)} />
+        favorites={favorites} view={view} savedCount={bookmarks.length} onViewChange={changeView} />
       <main className="content-container">
-        <section className="column-news" aria-busy={!savedView && loading}>
+        <section className="column-news" aria-busy={!localView && loading}>
           <div className="section-heading">
-            <div><p className="eyebrow">{savedView ? 'Your reading list' : 'Your daily briefing'}</p><h1>{heading}</h1></div>
-            {!savedView && !query && category !== 'general' && <button className="text-button" aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Favorited' : '☆ Favorite'}</button>}
+            <div><p className="eyebrow">{localView ? 'Your reading list' : 'Your daily briefing'}</p><h1>{heading}</h1></div>
+            {view === 'feed' && !query && category !== 'general' && <button className="text-button" aria-pressed={favorites.includes(category)} onClick={favoriteCurrent}>{favorites.includes(category) ? '★ Following' : '☆ Follow topic'}</button>}
+            {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
+            {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
-          {savedView ? <p className="source-note">Articles are saved in this browser. Open them at their original publishers or remove them from your reading list.</p> :
+          {personalView && <>
+            <p className="source-note">Follow topics and publishers to bring their latest headlines to the top of this feed. Other top stories stay available.</p>
+            {(showInterests || (!favorites.length && !favoritePublishers.length)) && <div className="interest-panel">
+              <h2>Topics</h2><div className="interest-list">{categories.map(label => <button key={label} className="text-button" aria-pressed={favorites.includes(label.toLowerCase())} onClick={() => setFavorites(items => toggleFavorite(items, label.toLowerCase()))}>{label}</button>)}</div>
+              <h2>Publishers</h2><div className="interest-list">{feed.sources.map(item => <button key={item.id} className="text-button" aria-pressed={favoritePublishers.includes(item.id)} onClick={() => followPublisher(item.id)}>{item.name}</button>)}</div>
+            </div>}
+          </>}
+          {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} Your list is stored in this browser.</p> :
             <>
               <div className="feed-controls">
                 <label className="source-filter">Publisher
-                  <select value={source} onChange={event => changeSource(event.target.value)} aria-label="Filter by publisher">
+                  <select value={source} onChange={event => setSource(event.target.value)} aria-label="Filter by publisher">
                     <option value="all">All publishers</option>
                     {feed.sources.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>
-                <span className="source-note">{feed.updatedAt && `Updated ${formatTime(feed.updatedAt)} · `} Auto-refreshes every 5 min</span>
+                {source !== 'all' && <button className="text-button" aria-pressed={favoritePublishers.includes(source)} onClick={() => followPublisher(source)}>{favoritePublishers.includes(source) ? '★ Following' : '☆ Follow publisher'}</button>}
+                <DiscoveryFilters dateRange={dateRange} onDateRangeChange={setDateRange} sort={sort} onSortChange={setSort} recommended={personalView} />
               </div>
-              <p className="source-note">Headlines and images from their original publishers. Select a source or open any article to read the full story.</p>
-              {!loading && (feed.stale || error && articles.length > 0) && <div className="feed-notice" role="status">Some headlines are cached. Newer articles will appear when the feed is available again.</div>}
+              {query && <p className="source-note">Search covers available headlines, not the entire web.</p>}
+              {!loading && (feed.stale || error && articles.length > 0) && <div className="feed-notice" role="status">Some headlines are cached or unavailable. Newer articles will appear when the feed is available again.</div>}
               {!loading && feed.unavailableSources?.length > 0 && <p className="source-note" role="status">Currently unavailable: {feed.unavailableSources.join(', ')}. Other sources are still available.</p>}
             </>}
-          {!savedView && loading && !articles.length ? <p className="status">Loading headlines…</p> :
-            !savedView && error && !articles.length ? <div className="status" role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> :
-            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} savedView={savedView} lead={!savedView && !query && category === 'general' && source === 'all'} />}
+          {!localView && loading && !articles.length ? <p className="status">Loading headlines…</p> :
+            !localView && error && !articles.length ? <div className="status" role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> :
+            trendingView ? <TrendingStories articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} /> :
+            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
         </section>
-        <aside className="column-weather"><Weather /></aside>
+        <aside className="column-weather">
+          <Weather />
+        </aside>
       </main>
       <footer className="site-footer">Grapevine · A personal news reader by Stephen Jacobs</footer>
     </>

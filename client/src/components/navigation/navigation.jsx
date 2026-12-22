@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import categories from './categories/categories';
 import './navigation.css';
 
-export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], savedView, savedCount, onSaved }) {
+export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], view, savedCount, onViewChange }) {
   const [search, setSearch] = useState(query);
   useEffect(() => setSearch(query), [query]);
   const favoriteLabels = categories.filter(label => favorites.includes(label.toLowerCase()));
@@ -20,16 +20,21 @@ export default function Navigation({ category, query, onCategoryChange, onSearch
             </svg>
           </button>
         </form>
+        <div className="header-actions">
         <button className="theme-toggle" type="button" aria-label="Dark mode" aria-pressed={darkMode} onClick={onToggleTheme}>
           <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span> <span>{darkMode ? 'Light' : 'Dark'}</span>
         </button>
+        </div>
       </div>
       <nav className="categories" aria-label="News categories">
+        <button aria-pressed={view === 'personal'} onClick={() => { setSearch(''); onViewChange('personal'); }}>For you</button>
+        <button aria-pressed={view === 'trending'} onClick={() => { setSearch(''); onViewChange('trending'); }}>Trending</button>
         {['Top stories', ...favoriteLabels, ...otherLabels].map(label => {
           const value = label === 'Top stories' ? 'general' : label.toLowerCase();
-          return <button key={value} aria-pressed={!savedView && !query && category === value} onClick={() => { setSearch(''); onCategoryChange(value); }}>{favorites.includes(value) && <span aria-hidden="true">★ </span>}{label}</button>;
+          return <button key={value} aria-pressed={view === "feed" && !query && category === value} onClick={() => { setSearch(''); onCategoryChange(value); }}>{favorites.includes(value) && <span aria-hidden="true">★ </span>}{label}</button>;
         })}
-        <button className="saved-tab" aria-pressed={savedView} onClick={onSaved}>Saved <span className="saved-count">{savedCount}</span></button>
+        <button className="saved-tab" aria-pressed={view === 'saved'} onClick={() => onViewChange('saved')}>Saved <span className="saved-count">{savedCount}</span></button>
+        <button aria-pressed={view === 'history'} onClick={() => onViewChange('history')}>History</button>
       </nav>
     </header>
   );

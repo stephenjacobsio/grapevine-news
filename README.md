@@ -9,12 +9,14 @@ The project originally used a separate React client and Express server. It now u
 - Browse top stories and eight topic categories; filter by publisher and search available headlines.
 - Live RSS news from eight publishers, with attribution and publisher-provided thumbnails where available.
 - Featured story, compact responsive layout, and a light/dark theme.
-- Save articles to a reading list and pin favorite categories.
+- Save articles to a read-later list, follow topics and publishers, and view your reading history.
+- Personalized For you feed and Trending stories with grouped multi-publisher coverage.
+- Filter by publication date and sort by recency.
 - Headlines refresh automatically every five minutes while the page is visible.
 - Seven-day weather forecast, defaulting to Los Angeles, with optional device location.
 - Server-side caching, deduplication, and graceful handling of unavailable feeds.
 
-Bookmarks, favorite categories, and theme preferences are saved in the current browser.
+Bookmarks, interests, reading history, and theme preferences are stored in the current browser. No account is required; cross-device sync is deferred.
 
 ## Tech stack
 
@@ -93,7 +95,7 @@ grapevine-news/
 │   └── weather.js      # Forecast retrieval and caching
 ├── scripts/dev.mjs     # Starts frontend and backend together
 ├── server.js          # Express routes and production static hosting
-├── test/              # API, feed, weather, and preference tests
+├── test/              # API, feed, discovery, weather, and preference tests
 ├── .env.example
 └── package.json
 ```
