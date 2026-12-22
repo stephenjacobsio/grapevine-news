@@ -1,0 +1,28 @@
+:root { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #202638; background: #f5f6fa; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 300px; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+a { color: #315dc8; text-decoration: none; }
+a:hover { text-decoration: underline; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #7196ee; outline-offset: 3px; }
+
+/* User-selectable dark theme; all component surfaces and text remain readable. */
+:root[data-theme='dark'] { color-scheme: dark; color: #e4e9f3; background: #111722; }
+[data-theme='dark'] a { color: #9cbcff; }
+[data-theme='dark'] .site-header, [data-theme='dark'] .article-card, [data-theme='dark'] .weather, [data-theme='dark'] .status { background: #1c2533; border-color: #303d51; }
+[data-theme='dark'] .logo-title { color: #86aaff; }
+[data-theme='dark'] .search-form { background: #141c29; border-color: #36445b; }
+[data-theme='dark'] .search-form input { color: #e4e9f3; }
+[data-theme='dark'] .search-form button { color: #b2bfd4; }
+[data-theme='dark'] .search-form button:hover { background: #27354a; color: #b6cdff; }
+[data-theme='dark'] .search-form:focus-within { border-color: #86aaff; }
+[data-theme='dark'] .categories button { color: #b2bfd4; }
+[data-theme='dark'] .categories button[aria-pressed='true'] { color: #a8c1ff; border-bottom-color: #86aaff; }
+[data-theme='dark'] .categories button:hover, [data-theme='dark'] .theme-toggle:hover, [data-theme='dark'] .text-button:hover { background: #27354a; }
+[data-theme='dark'] .theme-toggle, [data-theme='dark'] .text-button { color: #b6cdff; background: #1c2533; border-color: #36445b; }
+[data-theme='dark'] .eyebrow, [data-theme='dark'] .source-note, [data-theme='dark'] .publish-date, [data-theme='dark'] .card-text, [data-theme='dark'] .status, [data-theme='dark'] .temperatures small, [data-theme='dark'] .site-footer { color: #aebbd0; }
+[data-theme='dark'] .article-card h2 a { color: #e7edf8; }
+[data-theme='dark'] .article-card h2 a:hover, [data-theme='dark'] .status button { color: #a8c1ff; }
+[data-theme='dark'] .current-weather { background: #253248; }
+[data-theme='dark'] .forecast-list li, [data-theme='dark'] .site-footer { border-color: #303d51; }

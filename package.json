@@ -1,35 +1,25 @@
 {
-  "name": "proxy-server",
-  "version": "0.0.1",
+  "name": "grapevine-news",
+  "version": "1.0.0",
   "private": true,
-  "dependencies": {
-    "@material-ui/core": "^4.12.3",
-    "@material-ui/icons": "^4.11.2",
-    "axios": "^0.21.1",
-    "babel-core": "6.14.0",
-    "concurrently": "^3.6.1",
-    "curl": "^0.1.4",
-    "express": "^4.17.1",
-    "fs": "0.0.2",
-    "material-ui": "^0.20.2",
-    "moment": "^2.27.0",
-    "node-fetch": "^2.3.0",
-    "react": "^16.13.1",
-    "react-dom": "^16.13.1",
-    "react-scripts": "^1.1.5"
+  "engines": {
+    "node": ">=22.12.0"
   },
   "scripts": {
-    "start": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "node server.js",
-    "client": "node start-client.js",
-    "dev": "echo \"This command has been deprecated. Use 'npm start'\" && exit 1",
-    "lint": "eslint ."
+    "dev": "node scripts/dev.mjs",
+    "server": "node --env-file-if-exists=.env server.js",
+    "build": "vite build --config client/vite.config.mjs",
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rss-parser": "3.13.0"
   },
   "devDependencies": {
-    "eslint": "^6.6.0",
-    "eslint-config-airbnb": "14.1.0",
-    "eslint-plugin-import": "^2.7.0",
-    "eslint-plugin-jsx-a11y": "^4.0.0",
-    "eslint-plugin-react": "6.9.0"
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.5"
   }
 }

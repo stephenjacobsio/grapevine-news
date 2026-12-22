@@ -1,68 +1,19 @@
-body {
-  font-family: 'Roboto', sans-serif;
-  background: #fafafb;
-  margin: 0 !important;
-}
-a {
-  color: #5590ad !important;
-  text-decoration: none !important;
-}
-a:hover {
-  color: #1b6c95 !important;
-  text-decoration: none !important;
-}
-.navbar {
-  height: 64px;
-  width: 100%;    
-  background-color: #e9ecef !important;
-  border-bottom: 1px solid #e2e2e2;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .1);
-  background-color: #f3f3f5 !important;
-}
-.card {
-  margin-bottom:15px !important;
-  border-radius: 10px;
-  box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-}
-.main-content {
-  margin-bottom: 90px !important;
-}
-.nav-container {
-  display: flex;
-}
-.content-container {
-  display:flex;
-  justify-content:space-around;
-  flex-wrap: wrap;
-}
-.column {
-  flex: 1;
-  order: 1;
-  margin:20px;
-}
-.column-news {
-  flex: 1;
-  order: 2;
-  flex-grow:2;
-  margin:20px;
-}
-.column-weather {
-  flex: 1;
-  order: 3;
-  margin:20px;
-}
-.side-navigation{
-  height:100%;
-  margin: 0;
-}
-
-@media screen and (max-width: 1000px){
-  .column-weather{
-      display:none;
-  }
-}
-@media screen and (max-width: 1300px){
-  .column{
-      display:none;
-  }
-}
+.content-container { max-width: 1160px; margin: 36px auto; padding: 0 24px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { margin: 4px 0 10px; font-size: 32px; letter-spacing: -.035em; }
+.eyebrow { margin: 0; font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #65738f; }
+.source-note { font-size: 13px; line-height: 1.5; color: #536078; }
+.text-button { border: 1px solid #dbe0eb; border-radius: 7px; padding: 7px 12px; background: white; color: #315dc8; font-size: 14px; }
+.text-button:hover { background: #eef3ff; }
+.status { background: #fff; border: 1px solid #dce2ef; padding: 25px; border-radius: 12px; color: #536078; }
+.status button { border: none; color: #315dc8; background: transparent; font-weight: 600; }
+.site-footer { padding: 26px; text-align: center; font-size: 12px; color: #68758a; border-top: 1px solid #e2e6ef; }
+@media (max-width: 800px) { .content-container { grid-template-columns: minmax(0,1fr); margin-top: 22px; padding: 0 16px; } h1 { font-size: 26px; } }
+.feed-controls { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.source-filter { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #536078; }
+.source-filter select { max-width: 220px; color: #263854; border: 1px solid #dbe0eb; border-radius: 8px; background: white; padding: 7px 10px; }
+.feed-notice { color: #745411; background: #fff7df; border: 1px solid #eedfae; border-radius: 8px; font-size: 13px; padding: 10px 12px; }
+@media (min-width: 1200px) { .content-container { max-width: 1360px; grid-template-columns: minmax(0, 1fr) 320px; } }
+[data-theme='dark'] .source-filter { color: #aebbd0; }
+[data-theme='dark'] .source-filter select { background: #1c2533; border-color: #36445b; color: #dce6f8; }
+[data-theme='dark'] .feed-notice { color: #f6d78c; border-color: #65552b; background: #352b19; }
