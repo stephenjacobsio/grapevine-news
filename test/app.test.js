@@ -42,6 +42,11 @@ test('API routes validate inputs, pass parameters, and surface upstream failures
   const base = 'http://127.0.0.1:' + server.address().port;
   const headlines = await fetch(base + '/api/news');
   assert.equal(headlines.status, 200);
+  assert.equal(headlines.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(headlines.headers.get('x-frame-options'), 'DENY');
+  assert.equal(headlines.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(headlines.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(headlines.headers.get('x-powered-by'), null);
   assert.equal((await headlines.json()).articles[0].title, 'Test article');
   assert.equal((await fetch(base + '/api/news/category?category=technology')).status, 200);
   assert.equal((await fetch(base + '/api/news/search?queryString=C%23%20and%20.NET')).status, 200);
