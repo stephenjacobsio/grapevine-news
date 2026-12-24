@@ -1,9 +1,10 @@
-name: Build and test
+name: Build, test and deploy
 on:
   push:
-    branches: [master]
+    branches: [master, main]
   pull_request:
-    branches: [master]
+    branches: [master, main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -18,3 +19,24 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions: {}
+    concurrency:
+      group: grapevine-production
+      cancel-in-progress: false
+    steps:
+      - name: Trigger Render deployment of the tested commit
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::The RENDER_DEPLOY_HOOK_URL repository secret is not configured."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --output /dev/null \
+            --proto '=https' --tlsv1.2 --max-time 30 --request POST \
+            "${RENDER_DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}"
