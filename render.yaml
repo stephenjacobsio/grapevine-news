@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: grapevine-news
+    runtime: node
+    plan: free
+    branch: master
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 24
