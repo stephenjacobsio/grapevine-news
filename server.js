@@ -6,6 +6,16 @@ const { getWeather, DEFAULT_COORDINATES } = require('./services/weather');
 function createApp({ news = getNewsResult, weather = getWeather } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.set({
+      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
+    });
+    next();
+  });
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   const serveNews = async (req, res) => {
