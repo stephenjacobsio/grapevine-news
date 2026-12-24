@@ -125,7 +125,20 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs these checks on pull requests. There is no automatic Azure deployment workflow. If you deploy, use a Node.js host that can run Express, not static-only hosting. Review publisher terms and use appropriate provider plans for your deployment.
+GitHub Actions runs these checks on pull requests and pushes to the production branch. Only a successful build, test and production-dependency audit on the default branch can trigger a deployment.
+
+## Free hosting (Render)
+
+Render's free Node web service can host both the built React client and the Express API at one HTTPS address. The included `render.yaml` describes the service.
+
+1. Create a free Web Service from the GitHub repository. Select the default branch (currently `master`), Node.js 24, and the Free instance type.
+2. Build: `npm ci --include=dev && npm run build`; start: `npm start`; health check: `/api/health`. Disable Render's own automatic deploys to avoid duplicate builds; GitHub Actions controls releases.
+3. In the Render service settings, copy its deploy hook URL. In GitHub repository Settings → Secrets and variables → Actions, create the repository secret `RENDER_DEPLOY_HOOK_URL`. Never place the URL in source, workflow logs or screenshots.
+4. Merge a pull request to the default branch, or manually run the Build, test and deploy workflow from Actions. It requests deployment of the exact tested commit. Verify the Render deploy status and health endpoint. If renaming the default branch to `main`, update the service's configured branch as well.
+
+No NewsAPI credential, database, or payment method is needed for the default personal, non-commercial configuration. Free Render services sleep after 15 minutes of inactivity and may pause at usage limits; the first visit after inactivity may take around one minute. Browser-local preferences persist through redeployments. Publisher terms still apply; do not use the free API services for commercial use.
+
+The server protects responses with a Content Security Policy, anti-framing and nosniff headers and a no-referrer policy. HTTPS is managed by Render. Review old credentials in Git history and revoke them at their original providers.
 
 ## Troubleshooting
 
