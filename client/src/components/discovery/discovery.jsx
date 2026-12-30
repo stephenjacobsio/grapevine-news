@@ -1,5 +1,6 @@
 import React from 'react';
 import News from '../news/news';
+import ArticleTopics from '../article-topics/article-topics';
 import { groupTrendingStories } from '../../utils/discovery.mjs';
 import './discovery.css';
 
@@ -25,7 +26,7 @@ export function DiscoveryFilters({ dateRange, onDateRangeChange, sort, onSortCha
   );
 }
 
-export function TrendingStories({ articles, savedUrls, onSave, onRead }) {
+export function TrendingStories({ articles, savedUrls, onSave, onRead, activeTopic, onTopicChange }) {
   const groups = groupTrendingStories(articles);
   const grouped = new Set(groups.flatMap(group => group.articles.map(article => article.url)));
   const ungrouped = articles.filter(article => !grouped.has(article.url));
@@ -49,6 +50,7 @@ export function TrendingStories({ articles, savedUrls, onSave, onRead }) {
                 <p className="cluster-source">{lead.source?.name || 'News'}</p>
                 <h2><a href={lead.url} target="_blank" rel="noopener noreferrer" onClick={() => read(lead)} onAuxClick={event => { if (event.button === 1) read(lead); }}>{lead.title}</a></h2>
                 {lead.description && <p className="card-text">{lead.description}</p>}
+                <ArticleTopics article={lead} activeTopic={activeTopic} onTopicChange={onTopicChange} />
               </div>
               <div className="cluster-image-area">
                 {lead.urlToImage && <img src={lead.urlToImage} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}
@@ -62,6 +64,7 @@ export function TrendingStories({ articles, savedUrls, onSave, onRead }) {
                   <li key={article.url}>
                     <div><p className="cluster-source">{article.source?.name || 'News'}</p>
                       <a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => read(article)} onAuxClick={event => { if (event.button === 1) read(article); }}>{article.title}</a>
+                      <ArticleTopics article={article} activeTopic={activeTopic} onTopicChange={onTopicChange} />
                     </div>
                     {bookmark(article)}
                   </li>
@@ -71,7 +74,7 @@ export function TrendingStories({ articles, savedUrls, onSave, onRead }) {
           </article>
         );
       })}
-      {ungrouped.length > 0 && <><h2 className="other-headlines">Other headlines</h2><News articles={ungrouped} savedUrls={savedUrls} onSave={onSave} onRead={onRead} /></>}
+      {ungrouped.length > 0 && <><h2 className="other-headlines">Other headlines</h2><News articles={ungrouped} savedUrls={savedUrls} onSave={onSave} onRead={onRead} activeTopic={activeTopic} onTopicChange={onTopicChange} /></>}
     </div>
   );
 }

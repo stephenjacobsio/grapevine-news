@@ -6,6 +6,7 @@ import categories from '../navigation/categories/categories';
 import { DiscoveryFilters, TrendingStories } from '../discovery/discovery';
 import { getNews } from '../../services/news.service';
 import { readStored, storeValue, toggleBookmark, toggleFavorite } from '../../utils/preferences.mjs';
+import { filterArticlesByTopic } from '../../utils/article-topics.mjs';
 import { filterArticles } from '../../utils/discovery.mjs';
 import { personalRequests, combinePersonalFeeds, recordArticleOpen } from '../../utils/personal-feed.mjs';
 import './App.css';
@@ -38,6 +39,7 @@ export default function App() {
   const [category, setCategory] = useState('general');
   const [query, setQuery] = useState('');
   const [source, setSource] = useState('all');
+  const [activeTopic, setActiveTopic] = useState('');
   const [dateRange, setDateRange] = useState('all');
   const [sort, setSort] = useState('newest');
   const [feed, setFeed] = useState({ articles: [], sources: [], stale: false, unavailableSources: [] });
@@ -104,7 +106,8 @@ export default function App() {
     return () => controller.abort();
   }, [category, query, source, revision, localView, personalView, topicKey, publisherKey]);
 
-  const changeView = value => { setView(value); setCategory('general'); setQuery(''); setSource('all'); setDateRange('all'); setSort(value === 'personal' ? 'recommended' : 'newest'); setShowInterests(false); };
+  const changeView = value => { setView(value); setCategory('general'); setQuery(''); setSource('all'); setDateRange('all'); setSort(value === 'personal' ? 'recommended' : 'newest'); setShowInterests(false); setActiveTopic(''); };
+  const toggleTopic = topic => setActiveTopic(current => current === topic ? '' : topic);
   const changeCategory = value => { changeView('feed'); setCategory(value); };
   const search = value => { changeView('feed'); setQuery(value.trim()); };
   const favoriteCurrent = () => setFavorites(items => toggleFavorite(items, category));
@@ -115,7 +118,8 @@ export default function App() {
   const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
   const visibleArticles = localView ? (savedView ? bookmarks : history) : filterArticles(feed.articles, { dateRange, sort, source });
   // On For you, keep preference ranking when reader chooses recommended ordering.
-  const articles = personalView && sort === 'recommended' ? feed.articles.filter(item => visibleArticles.includes(item)) : visibleArticles;
+  const sortedArticles = personalView && sort === 'recommended' ? feed.articles.filter(item => visibleArticles.includes(item)) : visibleArticles;
+  const articles = filterArticlesByTopic(sortedArticles, activeTopic);
   const savedUrls = new Set(bookmarks.map(item => item.url));
 
   return (
@@ -131,7 +135,7 @@ export default function App() {
             {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
             {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
-          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official U.S. agency announcements, with original source links. Broader news sources are available for personal self-hosted use.</p>}
+          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official U.S. agency announcements, with original source links. Topic illustrations are original artwork, not article photos. Broader news sources are available for personal self-hosted use.</p>}
           {personalView && <>
             <p className="source-note">Follow topics and publishers to bring their latest headlines to the top of this feed. Other top stories stay available.</p>
             {(showInterests || (!favorites.length && !favoritePublishers.length)) && <div className="interest-panel">
@@ -155,10 +159,11 @@ export default function App() {
               {!loading && (feed.stale || error && articles.length > 0) && <div className="feed-notice" role="status">Some headlines are cached or unavailable. Newer articles will appear when the feed is available again.</div>}
               {!loading && feed.unavailableSources?.length > 0 && <p className="source-note" role="status">Currently unavailable: {feed.unavailableSources.join(', ')}. Other sources are still available.</p>}
             </>}
+          {activeTopic && <div className="active-topic-filter" role="status"><span>Showing {articles.length} {articles.length === 1 ? 'article' : 'articles'} tagged <strong>{activeTopic}</strong></span><button type="button" className="text-button" onClick={() => setActiveTopic('')}>Clear topic</button></div>}
           {!localView && loading && !articles.length ? <p className="status">Loading headlines…</p> :
             !localView && error && !articles.length ? <div className="status" role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> :
-            trendingView ? <TrendingStories articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} /> :
-            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
+            trendingView ? <TrendingStories articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} /> :
+            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
         </section>
         <aside className="column-weather">
           <Weather />

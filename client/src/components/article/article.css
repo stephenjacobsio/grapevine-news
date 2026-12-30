@@ -38,3 +38,13 @@
 [data-theme='dark'] .article-featured { border-color: #42526b; }
 
 .publish-date a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Original topic artwork replaces unavailable photos in the public demo only. */
+.topic-illustration { display: grid; place-items: center; position: relative; overflow: hidden; color: #dce9ff; background: radial-gradient(circle at 85% 15%, #6789d1 0, transparent 46%), linear-gradient(145deg, #273e73, #152b53); }
+.topic-illustration::before { content: ''; position: absolute; width: 130%; height: 130%; background-image: linear-gradient(#fff1 1px, transparent 1px), linear-gradient(90deg, #fff1 1px, transparent 1px); background-size: 15px 15px; transform: rotate(-20deg); }
+.topic-illustration svg { position: relative; width: 46%; max-width: 86px; aspect-ratio: 1; }
+.topic-illustration--space { background: radial-gradient(circle at 83% 18%, #ba8eea 0, transparent 48%), linear-gradient(145deg, #4c3e95, #24204f); color: #f2e8ff; }
+.topic-illustration--economy { background: radial-gradient(circle at 83% 18%, #65bda3 0, transparent 48%), linear-gradient(145deg, #25685b, #163e46); color: #d4fff2; }
+.topic-illustration--earth { background: radial-gradient(circle at 83% 18%, #8fc580 0, transparent 48%), linear-gradient(145deg, #37785b, #254835); color: #e0f6c9; }
+.topic-illustration--health { background: radial-gradient(circle at 83% 18%, #e7a0a8 0, transparent 48%), linear-gradient(145deg, #9c506b, #593453); color: #ffe7ec; }
+.topic-illustration--science { background: radial-gradient(circle at 83% 18%, #6dc6dc 0, transparent 48%), linear-gradient(145deg, #277386, #1e415c); color: #dbfbff; }

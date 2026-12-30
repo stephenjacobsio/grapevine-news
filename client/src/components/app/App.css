@@ -26,3 +26,6 @@ h1 { margin: 4px 0 10px; font-size: 32px; letter-spacing: -.035em; }
 [data-theme='dark'] .interest-panel { border-color: #303d51; background: #1c2533; }
 [data-theme='dark'] .interest-list button[aria-pressed=true] { border-color: #86aaff; color: #b6cdff; background: #27354a; }
 [data-theme='dark'] .history-remove { color: #b6cdff; }
+
+.active-topic-filter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 12px; margin-top: 14px; background: #eaf1ff; border: 1px solid #d1def8; border-radius: 8px; color: #315188; font-size: 13px; }
+[data-theme='dark'] .active-topic-filter { background: #26354c; border-color: #40536f; color: #bfd1f8; }
