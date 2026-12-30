@@ -1,0 +1,7 @@
+.article-topics { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.topic-pill { display: inline-flex; align-items: center; border: 1px solid #dbe4f2; border-radius: 999px; padding: 3px 9px; background: #f2f6ff; color: #405c93; font-size: 12px; font-weight: 650; line-height: 1.5; text-align: left; }
+.topic-pill:hover { background: #e4edff; border-color: #b8ccef; color: #23499c; }
+.topic-pill[aria-pressed='true'] { color: white; background: #315dc8; border-color: #315dc8; }
+[data-theme='dark'] .topic-pill { color: #bfd1f8; background: #26354c; border-color: #40536f; }
+[data-theme='dark'] .topic-pill:hover { background: #374d70; color: #e5edff; }
+[data-theme='dark'] .topic-pill[aria-pressed='true'] { color: #142039; background: #a8c1ff; border-color: #a8c1ff; }
