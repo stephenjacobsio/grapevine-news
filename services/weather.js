@@ -47,7 +47,7 @@ async function fetchWeather(latitude, longitude, fetchImpl) {
 // A short-lived, bounded cache avoids fetching the same forecast for every visit.
 const DEFAULT_COORDINATES = [34.052235, -118.243683];
 
-function createWeatherService({ fetchImpl = globalThis.fetch, now = Date.now, ttlMs = 10 * 60 * 1000, staleMs = 2 * 60 * 60 * 1000 } = {}) {
+function createWeatherService({ fetchImpl = globalThis.fetch, forecast = fetchWeather, now = Date.now, ttlMs = 10 * 60 * 1000, staleMs = 2 * 60 * 60 * 1000 } = {}) {
   const cache = new Map();
   const pending = new Map();
 
@@ -59,7 +59,7 @@ function createWeatherService({ fetchImpl = globalThis.fetch, now = Date.now, tt
     const entry = cache.get(key);
     if (entry && now() - entry.time < ttlMs) return Promise.resolve({ ...entry.data, stale: false });
     if (!pending.has(key)) {
-      const request = fetchWeather(lat, lon, fetchImpl).then(data => {
+      const request = forecast(lat, lon, fetchImpl).then(data => {
         const time = now();
         const result = { ...data, updatedAt: new Date(time).toISOString() };
         cache.delete(key);

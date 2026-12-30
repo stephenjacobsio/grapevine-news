@@ -2,8 +2,13 @@ const express = require('express');
 const path = require('node:path');
 const { getNewsResult } = require('./services/news');
 const { getWeather, DEFAULT_COORDINATES } = require('./services/weather');
+const { createPublicNews, createPublicWeather } = require('./services/public-demo');
 
-function createApp({ news = getNewsResult, weather = getWeather } = {}) {
+const publicDemo = process.env.PUBLIC_DEMO === '1';
+const defaultNews = publicDemo ? createPublicNews() : getNewsResult;
+const defaultWeather = publicDemo ? createPublicWeather() : getWeather;
+
+function createApp({ news = defaultNews, weather = defaultWeather } = {}) {
   const app = express();
   app.disable('x-powered-by');
 
@@ -48,7 +53,7 @@ if (require.main === module) {
   createApp().listen(port, () => {
     console.log(`Grapevine listening on port ${port}`);
     // Warm the default forecast while the app loads; do not request visitor location.
-    getWeather(...DEFAULT_COORDINATES).catch(() => {});
+    defaultWeather(...DEFAULT_COORDINATES).catch(() => {});
   });
 }
 

@@ -131,6 +131,7 @@ export default function App() {
             {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
             {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
+          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official U.S. agency announcements, with original source links. Broader news sources are available for personal self-hosted use.</p>}
           {personalView && <>
             <p className="source-note">Follow topics and publishers to bring their latest headlines to the top of this feed. Other top stories stay available.</p>
             {(showInterests || (!favorites.length && !favoritePublishers.length)) && <div className="interest-panel">

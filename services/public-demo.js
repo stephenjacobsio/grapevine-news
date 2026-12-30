@@ -1,0 +1,73 @@
+// The hosted portfolio uses government-authored headlines, not the personal RSS
+// publishers or the development-only NewsAPI plan. No third-party images are copied.
+const { createNewsService } = require('./news');
+const { createWeatherService, DEFAULT_COORDINATES } = require('./weather');
+
+const source = (id, name, url, feed, topics) => ({
+  id, name, url, includeImages: false,
+  feeds: Object.fromEntries(['general', ...topics].map(topic => [topic, feed])),
+});
+const publishers = [
+  source('nasa', 'NASA', 'https://www.nasa.gov/news-release/', 'https://www.nasa.gov/rss/dyn/breaking_news.rss', ['science', 'technology']),
+  source('federal-reserve', 'Federal Reserve', 'https://www.federalreserve.gov/newsevents.htm', 'https://www.federalreserve.gov/feeds/press_all.xml', ['business', 'us']),
+  source('usgs', 'U.S. Geological Survey', 'https://www.usgs.gov/news/news-releases/national-news-releases', 'https://www.usgs.gov/news/national-news-release/feed', ['science', 'us']),
+  { id: 'nist', name: 'NIST', url: 'https://www.nist.gov/news-events/news', includeImages: false,
+    feeds: { general: 'https://www.nist.gov/news-events/news/rss.xml', science: 'https://www.nist.gov/news-events/news/rss.xml',
+      technology: 'https://www.nist.gov/news-events/information%20technology/rss.xml', health: 'https://www.nist.gov/news-events/health/rss.xml' } },
+];
+
+function createPublicNews(options = {}) {
+  const service = createNewsService({
+    ...options, config: publishers, ttlMs: 15 * 60 * 1000, timeoutMs: 10000,
+  });
+  // Do not allow even a configured development key to be used by the hosted demo.
+  return query => service.getNewsResult({ ...query, key: '' });
+}
+
+function forecastIcon(label) {
+  if (/thunder/i.test(label)) return '⛈️';
+  if (/snow|sleet/i.test(label)) return '🌨️';
+  if (/rain|showers/i.test(label)) return '🌧️';
+  if (/partly|mostly sunny/i.test(label)) return '🌤️';
+  if (/cloud|fog/i.test(label)) return '☁️';
+  return '☀️';
+}
+
+async function fetchPublicForecast(latitude, longitude, fetchImpl) {
+  const headers = { 'User-Agent': 'GrapevineNews/1.0 (+https://github.com/stephenjacobsio/grapevine-news)' };
+  const read = async url => {
+    const response = await fetchImpl(url, { headers, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) throw new Error('Weather forecast temporarily unavailable');
+    return response.json();
+  };
+  const { properties } = await read(`https://api.weather.gov/points/${latitude},${longitude}`);
+  const forecast = new URL(properties.forecast);
+  if (forecast.origin !== 'https://api.weather.gov' || !/^\/gridpoints\/[A-Z]+\/\d+,\d+\/forecast$/.test(forecast.pathname)) {
+    throw new Error('Invalid forecast location');
+  }
+  const data = await read(forecast.href);
+  const periods = data.properties?.periods;
+  if (!periods?.length) throw new Error('Weather forecast temporarily unavailable');
+  const days = new Map();
+  for (const period of periods) {
+    const date = period.startTime.slice(0, 10);
+    const day = days.get(date) || { date, high: null, low: null, label: period.shortForecast, icon: forecastIcon(period.shortForecast) };
+    day[period.isDaytime ? 'high' : 'low'] = period.temperature;
+    days.set(date, day);
+  }
+  const next = periods[0];
+  return {
+    timezone: properties.timeZone,
+    current: { temperature: next.temperature, label: next.shortForecast, icon: forecastIcon(next.shortForecast) },
+    daily: [...days.values()].slice(0, 7),
+  };
+}
+
+function createPublicWeather(options = {}) {
+  const service = createWeatherService({ ...options, forecast: fetchPublicForecast });
+  // The free public demo shows only Los Angeles: no location data or arbitrary
+  // visitor coordinates are sent to an upstream provider.
+  return () => service.getWeather(...DEFAULT_COORDINATES);
+}
+
+module.exports = { createPublicNews, createPublicWeather, publishers };

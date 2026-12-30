@@ -4,6 +4,7 @@ import { readStored, storeValue } from '../../utils/preferences.mjs';
 import './weather.css';
 
 const defaultLocation = { latitude: 34.052235, longitude: -118.243683, name: 'Los Angeles' };
+const displayTemperature = value => Number.isFinite(value) ? Math.round(value) + '°' : '—';
 const STORAGE_KEY = 'grapevine-default-weather';
 const MAX_CACHE_AGE = 2 * 60 * 60 * 1000;
 
@@ -62,25 +63,25 @@ export default function Weather() {
   return (
     <section className="weather" aria-busy={refreshing}>
       <div className="weather-heading"><div><p className="eyebrow">Local forecast</p><h2>{location.name}</h2></div></div>
-      <button className="text-button" onClick={locate}>Use my location</button>
+      {!__PUBLIC_DEMO__ && <button className="text-button" onClick={locate}>Use my location</button>}
       {locationMessage && <p className="source-note" role="status">{locationMessage}</p>}
       {weather ? (
         <>
-          <div className="current-weather"><span className="weather-icon" aria-hidden="true">{weather.current.icon}</span><div><div className="current-temp">{Math.round(weather.current.temperature)}°F</div><div>{weather.current.label}</div></div></div>
+          <div className="current-weather"><span className="weather-icon" aria-hidden="true">{weather.current.icon}</span><div><div className="current-temp">{Math.round(weather.current.temperature)}°F</div><div>{__PUBLIC_DEMO__ ? "Next forecast: " : ""}{weather.current.label}</div></div></div>
           <h3>7-day forecast</h3>
           <ol className="forecast-list">
             {weather.daily.map((day, index) => (
               <li key={day.date}>
                 <span>{index === 0 && new Date().toLocaleDateString('en-CA', { timeZone: weather.timezone }) === day.date ? 'Today' : new Date(day.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}</span>
                 <span title={day.label} aria-label={day.label}>{day.icon}</span>
-                <span className="temperatures">{Math.round(day.high)}° <small>{Math.round(day.low)}°</small></span>
+                <span className="temperatures">{displayTemperature(day.high)} <small>{displayTemperature(day.low)}</small></span>
               </li>
             ))}
           </ol>
           <p className="source-note" role="status">{refreshing ? 'Refreshing forecast…' : error || weather.stale ? 'Showing last available forecast.' : updated ? `Updated ${updated}` : ''}{(error || weather.stale) && <button className="text-button" onClick={() => setRevision(n => n + 1)}>Retry</button>}</p>
         </>
       ) : error ? <p role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></p> : <p className="status">Loading forecast…</p>}
-      <p className="source-note">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>.</p>
+      <p className="source-note">Weather data by {__PUBLIC_DEMO__ ? <a href="https://www.weather.gov/" target="_blank" rel="noreferrer">National Weather Service</a> : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>}.</p>
     </section>
   );
 }

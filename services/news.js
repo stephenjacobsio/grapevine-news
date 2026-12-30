@@ -84,7 +84,7 @@ function rssArticle(item, category, publisher = publishers[0]) {
   return {
     title: typeof item.title === 'string' ? item.title.trim() : '',
     url: safeUrl(item.link),
-    urlToImage: imageFrom(item),
+    urlToImage: publisher.includeImages === false ? '' : imageFrom(item),
     publishedAt: dateValue(item.isoDate || item.pubDate),
     source: { id: publisher.id, url: publisher.url, name: publisher.id === 'bbc' && category === 'sports' ? 'BBC Sport' : publisher.name },
   };

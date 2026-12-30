@@ -137,3 +137,21 @@ GitHub Actions runs these checks on pull requests. There is no automatic Azure d
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Public portfolio demo (Render)
+
+The included `render.yaml` defines a **free** Node.js web service that builds the React client, starts Express, and deploys changes to `master` after GitHub Actions checks pass. It uses Render's provided port and `/api/health` for health checks. No paid service, database, API key or deploy token is needed for this version.
+
+1. Connect Render to the GitHub repository and select **New → Blueprint**.
+2. Select the repository and its `master` branch. Confirm the proposed service has the **Free** instance type; do not add a payment method or other resources.
+3. Apply the Blueprint, then open the assigned HTTPS URL after the first deployment succeeds.
+
+Render's free instance may sleep after inactivity; allow a minute for the first request. Review [free instance limitations](https://render.com/docs/free). Do not enable paid services. A future account-backed version can connect to PostgreSQL using a server-only `DATABASE_URL`; neither database nor login is implemented in this deployment.
+
+Setting `PUBLIC_DEMO=1` at **both build and runtime** selects the public deployment profile. It displays attributed government agency news headlines (not commercial publisher thumbnails or NewsAPI), with narrower topic coverage and a fixed Los Angeles forecast supplied by the [National Weather Service](https://www.weather.gov/documentation/services-web-api). See the official [NASA](https://www.nasa.gov/rss-feeds/), [Federal Reserve](https://www.federalreserve.gov/feeds/feeds.htm), [USGS](https://www.usgs.gov/news/news-releases/national-news-releases) and [NIST](https://www.nist.gov/coo/nist-rss-feeds) news pages. Headlines link to the original agency release, with no article or image republishing. Normal local/personal mode is unchanged.
+
+Preview the hosted configuration locally:
+
+```sh
+PUBLIC_DEMO=1 npm run build && PUBLIC_DEMO=1 npm start
+```
