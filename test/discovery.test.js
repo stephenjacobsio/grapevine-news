@@ -58,3 +58,17 @@ test('trending avoids grouping broad overlapping topics and bridge stories', asy
   const groups = groupTrendingStories([left,bridge,right]);
   assert.ok(groups.every(group => !(group.articles.includes(left) && group.articles.includes(right))));
 });
+
+test('standard feed groups only corroborating coverage and respects requested ordering', async () => {
+  const { groupFeedArticles } = await import('../client/src/utils/discovery.mjs');
+  const a = article('Congress passes bill limiting Nvidia AI chip sales to China','a','bbc');
+  const b = article('US Congress approves bill restricting Nvidia AI chips sales to China','b','guardian');
+  const c = article('Nvidia releases a faster AI chip for gaming laptops','c','nbc');
+  const d = article('The vote passed!', 'd','abc');
+  const e = article('THE VOTE PASSED', 'e','cbs');
+  const items = groupFeedArticles([b,c,a,e,d]);
+  assert.deepEqual(items.map(item => item.article), [b,c,e]);
+  assert.deepEqual(items[0].coverage,[a]);
+  assert.deepEqual(items[1].coverage,[]);
+  assert.deepEqual(items[2].coverage,[d]);
+});

@@ -8,9 +8,9 @@ The project originally used a separate React client and Express server. It now u
 
 - Browse top stories and eight topic categories; filter by publisher and search available headlines.
 - Live RSS news from eight publishers, with attribution and publisher-provided thumbnails where available.
-- Featured story, compact responsive layout, and a light/dark theme.
+- Featured story, compact responsive layout, and a light/dark theme. Actual article photos only, with text-only cards for missing or blocked images.
 - Save articles to a read-later list, follow topics and publishers, and view your reading history.
-- Personalized For you feed and Trending stories with grouped multi-publisher coverage.
+- Personalized For you feed and Trending stories. Carefully matched multi-publisher coverage is collapsed into “More coverage” in the main feed without removing original links.
 - Filter by publication date and sort by recency.
 - Headlines refresh automatically every five minutes while the page is visible.
 - Seven-day weather forecast, defaulting to Los Angeles, with optional device location.
@@ -148,10 +148,16 @@ The included `render.yaml` defines a **free** Node.js web service that builds th
 
 Render's free instance may sleep after inactivity; allow a minute for the first request. Review [free instance limitations](https://render.com/docs/free). Do not enable paid services. A future account-backed version can connect to PostgreSQL using a server-only `DATABASE_URL`; neither database nor login is implemented in this deployment.
 
-Setting `PUBLIC_DEMO=1` at **both build and runtime** selects the public deployment profile. It displays attributed government agency news headlines (not commercial publisher thumbnails or NewsAPI), with narrower topic coverage and a fixed Los Angeles forecast supplied by the [National Weather Service](https://www.weather.gov/documentation/services-web-api). See the official [NASA](https://www.nasa.gov/rss-feeds/), [Federal Reserve](https://www.federalreserve.gov/feeds/feeds.htm), [USGS](https://www.usgs.gov/news/news-releases/national-news-releases) and [NIST](https://www.nist.gov/coo/nist-rss-feeds) news pages. Headlines link to the original agency release, with no article or image republishing. Normal local/personal mode is unchanged.
+Setting `PUBLIC_DEMO=1` at **both build and runtime** selects the public deployment profile. It displays attributed government agency news headlines (not commercial publisher feeds or NewsAPI), with narrower topic coverage and a fixed Los Angeles forecast supplied by the [National Weather Service](https://www.weather.gov/documentation/services-web-api). See the official [NASA](https://www.nasa.gov/rss-feeds/), [Federal Reserve](https://www.federalreserve.gov/feeds/feeds.htm), [USGS](https://www.usgs.gov/news/news-releases/national-news-releases) and [NIST](https://www.nist.gov/coo/nist-rss-feeds) news pages. Headlines link to the original agency releases. NASA article photos are loaded directly from the source only when the feed supplies first-party NASA credit and an approved media URL, with attribution preserved and no image copying or article scraping. Missing, unverified, third-party or broken images are text-only. See [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). Normal local/personal mode continues to use publisher-provided thumbnails; no fabricated illustrations are used.
 
 Preview the hosted configuration locally:
 
 ```sh
 PUBLIC_DEMO=1 npm run build && PUBLIC_DEMO=1 npm start
 ```
+
+### Local news and weather
+
+Choose **Local** to see Los Angeles-area official headlines from the Mayor's Office and LA County Fifth District. Santa Clarita and LA County also have direct publisher links. These feeds contain announcements, not comprehensive local newspaper coverage. Unverified or unavailable article images are never substituted with illustrations.
+
+The weather panel includes available rain probabilities, the next 12 forecast hours, wind and seven-day highs and lows. The public demo uses the National Weather Service Los Angeles forecast; a personal self-hosted instance uses Open-Meteo and optional browser location.

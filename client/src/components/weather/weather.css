@@ -8,3 +8,25 @@
 .forecast-list li { display: grid; grid-template-columns: 1fr 40px 80px; align-items: center; padding: 8px 0; border-bottom: 1px solid #edf0f5; }
 .temperatures { text-align: right; font-weight: 600; }
 .temperatures small { color: #68758a; font-size: 14px; margin-left: 4px; }
+.weather-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; font-size: 12px; color: #647089; margin-bottom: 12px; }
+.weather-metrics span { display: flex; flex-wrap: wrap; gap: 3px 6px; }
+.weather-metrics b { color: #315188; }
+.weather-details summary { cursor: pointer; padding: 10px 0; border-top: 1px solid #e0e5ef; font-weight: 650; font-size: 14px; color: #315dc8; }
+.hourly-forecast { list-style: none; margin: 0; padding: 0 0 8px; display: flex; gap: 8px; overflow-x: auto; }
+.hourly-forecast li { display: grid; gap: 4px; flex: 0 0 65px; text-align: center; font-size: 12px; border: 1px solid #e0e5ef; border-radius: 8px; padding: 9px 4px; }
+.hourly-forecast li small { color: #647089; font-size: 10px; }
+.forecast-list li { grid-template-columns: minmax(35px,1fr) 28px 40px 70px; gap: 4px; }
+.rain-chance { color: #647089; font-size: 12px; text-align: right; }
+[data-theme='dark'] .weather-metrics, [data-theme='dark'] .hourly-forecast li small, [data-theme='dark'] .rain-chance { color: #aebbd0; }
+[data-theme='dark'] .weather-metrics b, [data-theme='dark'] .weather-details summary { color: #a8c1ff; }
+[data-theme='dark'] .weather-details summary, [data-theme='dark'] .hourly-forecast li { border-color: #36445b; }
+@media (max-width: 800px) {
+  .column-weather { grid-row: 1; }
+  .weather { padding: 13px; }
+  .current-weather { margin: 9px 0; padding: 10px 12px; gap: 10px; }
+  .weather-icon { font-size: 30px; }
+  .current-temp { font-size: 27px; }
+  .weather-metrics { margin-bottom: 8px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .weather h2 { font-size: 18px; }
+  .weather .source-note { margin: 7px 0 0; }
+}

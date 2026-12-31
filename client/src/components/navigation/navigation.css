@@ -43,3 +43,9 @@
 @media (max-width: 420px) {
   .header-actions { margin-left: auto; }
 }
+@media (max-width: 420px) {
+  .nav-container { padding: 12px; gap: 10px; }
+  .logo-title { font-size: 33px; }
+  .categories button { padding: 11px 12px; min-height: 44px; }
+  .theme-toggle { min-height: 44px; }
+}

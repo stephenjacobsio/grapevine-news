@@ -52,6 +52,7 @@ function similar(left, right) {
   if (left.published === null || right.published === null) return false;
   // News can cover the same subject for weeks; only suggest contemporaneous coverage.
   if (Math.abs(left.published - right.published) > 2 * DAY) return false;
+  if (left.title === right.title && left.words.size >= 2) return true;
   const common = [...left.words].filter(word => right.words.has(word));
   const union = left.words.size + right.words.size - common.length;
   const shorter = Math.min(left.words.size, right.words.size);
@@ -70,6 +71,7 @@ export function groupTrendingStories(articles) {
     return true;
   }).map(article => ({
     article, words: tokens(article.title), published: timestamp(article),
+    title: article.title.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]+/gu, ' ').trim(),
     publisher: publisherIdentity(article),
   }));
 
@@ -88,4 +90,24 @@ export function groupTrendingStories(articles) {
     .map(group => ({ ...group, id: group.articles[0].url }))
     .sort((a, b) => b.publisherCount - a.publisherCount
       || (timestamp(b.articles[0]) ?? 0) - (timestamp(a.articles[0]) ?? 0));
+}
+
+// Collapse only suggested cross-publisher matches, preserving the feed’s chosen
+// sort order and every original article link. Never collapse saved/history lists.
+export function groupFeedArticles(articles) {
+  const groups = groupTrendingStories(articles);
+  const byUrl = new Map();
+  for (const group of groups) for (const article of group.articles) byUrl.set(article.url, group);
+  const seen = new Set();
+  const order = new Map(articles.map((article, i) => [article.url, i]));
+  const result = [];
+  for (const article of articles) {
+    const group = byUrl.get(article.url);
+    if (!group) { result.push({ article, coverage: [] }); continue; }
+    if (seen.has(group.id)) continue;
+    seen.add(group.id);
+    const coverage = group.articles.filter(other => other.url !== article.url).sort((a,b) => order.get(a.url) - order.get(b.url));
+    result.push({ article, coverage });
+  }
+  return result;
 }
