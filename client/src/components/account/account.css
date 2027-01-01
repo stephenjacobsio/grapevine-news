@@ -1,0 +1,16 @@
+.account-shell { min-height: 100dvh; display:flex; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; }
+.account-card { width:min(100%,420px); box-sizing:border-box; padding:32px; border:1px solid #dce2ef; border-radius:16px; background:#fff; box-shadow:0 16px 50px #15213910; color:#202638; }
+.account-brand { font-size:26px; font-weight:800; letter-spacing:-1px; color:#315dc8; margin:0 0 22px; }
+.account-card h1 { font-size:26px; margin:0 0 8px; letter-spacing:-.02em; }
+.account-card p { line-height:1.55; }
+.account-card form { display:grid; gap:16px; margin-top:22px; }
+.account-card label { display:grid; gap:6px; font-size:14px; font-weight:600; }
+.account-card input { box-sizing:border-box; width:100%; min-height:44px; padding:10px 12px; border:1px solid #cfd8ea; border-radius:8px; font:inherit; color:inherit; background:transparent; }
+.account-submit { min-height:44px; border:0; border-radius:8px; background:#315dc8; color:#fff; font-weight:650; cursor:pointer; }
+.account-switch { margin-top:16px; border:0; padding:8px 0; background:transparent; color:#315dc8; cursor:pointer; text-decoration:underline; font:inherit; }
+.account-error,.account-global-error { color:#a92537; font-size:14px; }
+.account-global-error { padding:8px 16px; margin:0; }
+[data-theme='dark'] .account-card { background:#1c2533; border-color:#36445b; color:#e7edf8; }
+[data-theme='dark'] .account-brand,[data-theme='dark'] .account-switch { color:#a8c1ff; }
+[data-theme='dark'] .account-card input { border-color:#45536a; }
+[data-theme='dark'] .account-error,[data-theme='dark'] .account-global-error { color:#ffadba; }

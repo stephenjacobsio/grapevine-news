@@ -3,14 +3,18 @@ const path = require('node:path');
 const { getNewsResult } = require('./services/news');
 const { getWeather, DEFAULT_COORDINATES } = require('./services/weather');
 const { createPublicNews, createPublicWeather } = require('./services/public-demo');
+const { createPool, createAccountStore, createAccountRouter } = require('./services/accounts');
 
 const publicDemo = process.env.PUBLIC_DEMO === '1';
 const defaultNews = publicDemo ? createPublicNews() : getNewsResult;
 const defaultWeather = publicDemo ? createPublicWeather() : getWeather;
 
-function createApp({ news = defaultNews, weather = defaultWeather } = {}) {
+function createApp({ news = defaultNews, weather = defaultWeather, accountStore = null, accountOptions = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
+
+  if (accountStore && !publicDemo) app.use('/api/account', createAccountRouter(express, accountStore, accountOptions));
+  else app.get('/api/account', (_req, res) => res.json({ enabled: false }));
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   const serveNews = async (req, res) => {
@@ -48,13 +52,24 @@ function createApp({ news = defaultNews, weather = defaultWeather } = {}) {
   return app;
 }
 
-if (require.main === module) {
+async function start() {
   const port = process.argv.includes('--dev') ? 3001 : Number(process.env.PORT || 3001);
-  createApp().listen(port, () => {
-    console.log(`Grapevine listening on port ${port}`);
-    // Warm the default forecast while the app loads; do not request visitor location.
-    defaultWeather(...DEFAULT_COORDINATES).catch(() => {});
-  });
+  // Public demo must never expose private account endpoints, regardless of DB environment.
+  const pool = !publicDemo && (process.env.DATABASE_URL || process.env.PGHOST) ? createPool() : null;
+  try {
+    const accountStore = pool ? await createAccountStore(pool) : null;
+    const app = createApp({ accountStore, accountOptions: { secure: process.env.COOKIE_SECURE === '1', publicOrigin: process.env.PUBLIC_ORIGIN || '' } });
+    const server = app.listen(port, () => {
+      console.log(`Grapevine listening on port ${port}`);
+      defaultWeather(...DEFAULT_COORDINATES).catch(() => {});
+    });
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => pool?.end().finally(() => process.exit(0)) || process.exit(0)));
+  } catch (error) {
+    console.error('Grapevine startup failed', error.code || error.name);
+    await pool?.end();
+    process.exitCode = 1;
+  }
 }
 
+if (require.main === module) start();
 module.exports = { createApp };

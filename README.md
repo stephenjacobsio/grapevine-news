@@ -2,12 +2,12 @@
 
 Grapevine is a lightweight, Google News-inspired news reader built with React and Express. It brings headlines from multiple publishers into a single, customizable interface, with links back to the original articles and a local weather forecast.
 
-The project originally used a separate React client and Express server. It now uses a single npm project, with Vite for frontend development and production builds. No database, account, API key, Docker container, or cloud infrastructure is required to run it locally.
+The project originally used a separate React client and Express server. It now uses a single npm project, with Vite for frontend development and production builds. No database, account, API key, Docker container, or cloud infrastructure is required for guest development; self-hosted Compose adds PostgreSQL accounts.
 
 ## Features
 
 - Browse top stories and eight topic categories; filter by publisher and search available headlines.
-- Live RSS news from eight publishers, with attribution and publisher-provided thumbnails where available.
+- Live RSS news from mainstream, regional, international and official publishers, with attribution and genuine publisher-provided thumbnails where available.
 - Featured story, compact responsive layout, and a light/dark theme. Actual article photos only, with text-only cards for missing or blocked images.
 - Save articles to a read-later list, follow topics and publishers, and view your reading history.
 - Personalized For you feed and Trending stories. Carefully matched multi-publisher coverage is collapsed into “More coverage” in the main feed without removing original links.
@@ -16,7 +16,7 @@ The project originally used a separate React client and Express server. It now u
 - Seven-day weather forecast, defaulting to Los Angeles, with optional device location.
 - Server-side caching, deduplication, and graceful handling of unavailable feeds.
 
-Bookmarks, interests, reading history, and theme preferences are stored in the current browser. No account is required; cross-device sync is deferred.
+Guest bookmarks, interests, reading history, and theme preferences are stored in the current browser. Self-hosted accounts synchronize saved articles through PostgreSQL.
 
 ## Tech stack
 
@@ -161,3 +161,61 @@ PUBLIC_DEMO=1 npm run build && PUBLIC_DEMO=1 npm start
 Choose **Local** to see Los Angeles-area official headlines from the Mayor's Office and LA County Fifth District. Santa Clarita and LA County also have direct publisher links. These feeds contain announcements, not comprehensive local newspaper coverage. Unverified or unavailable article images are never substituted with illustrations.
 
 The weather panel includes available rain probabilities, the next 12 forecast hours, wind and seven-day highs and lows. The public demo uses the National Weather Service Los Angeles forecast; a personal self-hosted instance uses Open-Meteo and optional browser location.
+
+## Self-hosting with PostgreSQL
+
+The same repository has two runtime profiles:
+
+- **Public portfolio demo:** `PUBLIC_DEMO=1` at build and runtime. The demo remains database-free, has limited public-use feeds and browser-local bookmarks, and never enables account routes.
+- **Self-hosted reader:** build without `PUBLIC_DEMO=1` and start with a PostgreSQL connection. Registration/login and per-account saved articles are enabled. All built-in providers and categories are available, subject to publisher terms and upstream availability. The self-hosted catalog includes BBC, Guardian, ABC, Fox, Washington Post, NBC, NPR, CBS, KPBS, CalMatters, Global Voices and the official demo sources. Publisher-supplied photos are used where available, with no dummy images. An eligible NewsAPI key is optional; its free developer plan is for local development/testing, not production.
+- **Local development without PostgreSQL:** still works as a guest news reader with browser-local bookmarks.
+
+Clone the source and start the two services:
+
+```bash
+cp .env.example .env
+# Set POSTGRES_PASSWORD to a strong unique password in .env.
+docker compose up -d
+```
+
+Open `http://localhost:3001` (or your host's address on the trusted LAN); create an account to start saving articles. When using a published GitHub release bundle, extract it, copy its `.env.example` to `.env`, set the database password and run the same command. The bundle pins the Docker Hub image version. PostgreSQL is internal to Compose, with a persistent named volume; normal stop/restart preserves accounts and saved articles. Do not use `docker compose down -v` unless intentionally erasing the database.
+
+For internet-facing hosting, terminate HTTPS at a trusted reverse proxy and set `COOKIE_SECURE=1` and `PUBLIC_ORIGIN=https://your-hostname.example` (exact origin, no trailing slash). Keep PostgreSQL private and use a strong password. Host this mode for your own trusted users and comply with publisher terms; it is not an unrestricted public news republication service. Existing browser-local bookmarks remain in that browser; accounts start with a separate saved-article list. Favorites and history are browser-local per account.
+
+### Compose example
+
+```yaml
+services:
+  grapevine:
+    image: "${GRAPEVINE_IMAGE:?Set the released image tag in .env}"
+    ports:
+      - "3001:3001"
+    environment:
+      PUBLIC_DEMO: "0"
+      PGHOST: postgres
+      PGDATABASE: grapevine
+      PGUSER: grapevine
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Set a strong database password}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: grapevine
+      POSTGRES_USER: grapevine
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set a strong database password}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grapevine -d grapevine"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  postgres-data:
+```
+
+See the actual `compose.release.yml` for additional configuration. See [RELEASING.md](RELEASING.md) for the simple branch and release workflow.

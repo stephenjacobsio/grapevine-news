@@ -10,6 +10,8 @@ import { filterArticlesByTopic } from '../../utils/article-topics.mjs';
 import { filterArticles } from '../../utils/discovery.mjs';
 import { personalRequests, combinePersonalFeeds, recordArticleOpen } from '../../utils/personal-feed.mjs';
 import './App.css';
+import AccountGate from '../account/account-gate';
+import { getBookmarks, saveBookmark, removeBookmark } from '../../services/account.service';
 
 const REFRESH_INTERVAL = 5 * 60 * 1000;
 const storedArray = key => {
@@ -18,6 +20,11 @@ const storedArray = key => {
 };
 
 export default function App() {
+  if (__PUBLIC_DEMO__) return <Reader />;
+  return <AccountGate>{(account, initialBookmarks, signOut) => <Reader key={account?.id || 'guest'} account={account} initialBookmarks={initialBookmarks} signOut={signOut} />}</AccountGate>;
+}
+
+function Reader({ account = null, initialBookmarks = [], signOut = null }) {
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem('grapevine-theme');
     return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -27,14 +34,17 @@ export default function App() {
     localStorage.setItem('grapevine-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  const [bookmarks, setBookmarks] = useState(() => storedArray('grapevine-bookmarks'));
-  const [favorites, setFavorites] = useState(() => storedArray('grapevine-favorites'));
-  const [favoritePublishers, setFavoritePublishers] = useState(() => storedArray('grapevine-favorite-publishers'));
-  const [history, setHistory] = useState(() => storedArray('grapevine-history'));
-  useEffect(() => storeValue('grapevine-bookmarks', bookmarks), [bookmarks]);
-  useEffect(() => storeValue('grapevine-favorites', favorites), [favorites]);
-  useEffect(() => storeValue('grapevine-favorite-publishers', favoritePublishers), [favoritePublishers]);
-  useEffect(() => storeValue('grapevine-history', history), [history]);
+  const storageKey = base => account ? base + ':' + account.id : base;
+  const [bookmarks, setBookmarks] = useState(() => account ? initialBookmarks : storedArray('grapevine-bookmarks'));
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [bookmarkError, setBookmarkError] = useState('');
+  const [favorites, setFavorites] = useState(() => storedArray(storageKey('grapevine-favorites')));
+  const [favoritePublishers, setFavoritePublishers] = useState(() => storedArray(storageKey('grapevine-favorite-publishers')));
+  const [history, setHistory] = useState(() => storedArray(storageKey('grapevine-history')));
+  useEffect(() => { if (!account) storeValue('grapevine-bookmarks', bookmarks); }, [bookmarks, account]);
+  useEffect(() => storeValue(storageKey('grapevine-favorites'), favorites), [favorites, account]);
+  useEffect(() => storeValue(storageKey('grapevine-favorite-publishers'), favoritePublishers), [favoritePublishers, account]);
+  useEffect(() => storeValue(storageKey('grapevine-history'), history), [history, account]);
   const [view, setView] = useState('feed');
   const [category, setCategory] = useState('general');
   const [query, setQuery] = useState('');
@@ -112,7 +122,22 @@ export default function App() {
   const search = value => { changeView('feed'); setQuery(value.trim()); };
   const favoriteCurrent = () => setFavorites(items => toggleFavorite(items, category));
   const followPublisher = id => setFavoritePublishers(items => toggleFavorite(items, id));
-  const saveArticle = article => setBookmarks(items => toggleBookmark(items, article));
+  const saveArticle = async article => {
+    if (!account) { setBookmarks(items => toggleBookmark(items, article)); return; }
+    if (bookmarkBusy) return;
+    setBookmarkBusy(true);setBookmarkError('');
+    try {
+      const result=bookmarks.some(item=>item.url===article.url) ? await removeBookmark(article.url) : await saveBookmark(article);
+      setBookmarks(result.articles);
+    } catch (err) { setBookmarkError(err.message); }
+    finally { setBookmarkBusy(false); }
+  };
+  useEffect(()=>{
+    if (!account || !savedView || bookmarkBusy) return;
+    let active=true;
+    getBookmarks().then(result=>{if(active)setBookmarks(result.articles);}).catch(err=>{if(active)setBookmarkError(err.message);});
+    return ()=>{active=false;};
+  },[account,savedView,bookmarkBusy]);
   const recordRead = article => setHistory(items => recordArticleOpen(items, article));
   const removeHistory = url => setHistory(items => items.filter(item => item.url !== url));
   const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'local' ? 'Local news' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
@@ -131,7 +156,8 @@ export default function App() {
     <>
       <Navigation category={category} query={query} onCategoryChange={changeCategory} onSearch={search}
         darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)}
-        favorites={favorites} view={view} savedCount={bookmarks.length} onViewChange={changeView} />
+        favorites={favorites} view={view} savedCount={bookmarks.length} onViewChange={changeView} account={account} onLogout={signOut} />
+      {bookmarkError && <p className="account-global-error" role="alert">{bookmarkError}</p>}
       <main className="content-container">
         <section className="column-news" aria-busy={!localView && loading}>
           <div className="section-heading">
@@ -142,7 +168,7 @@ export default function App() {
           </div>
           {__PUBLIC_DEMO__ && <p className="source-note">Public demo · Official news and original photos where available.</p>}
           {view === 'feed' && category === 'local' && <div className="local-news-intro">
-            <p>Los Angeles County and nearby City of Los Angeles announcements.</p>
+            <p>{__PUBLIC_DEMO__ ? 'Los Angeles County and nearby City of Los Angeles announcements.' : 'California and Los Angeles-area headlines.'}</p>
             <div className="local-news-links"><span>More official local news:</span>
               <a href="https://santaclarita.gov/news/" target="_blank" rel="noopener noreferrer">Santa Clarita ↗</a>
               <a href="https://lacounty.gov/newsroom/latest-news/news-releases/" target="_blank" rel="noopener noreferrer">LA County ↗</a>
@@ -155,7 +181,7 @@ export default function App() {
               <h2>Publishers</h2><div className="interest-list">{feed.sources.map(item => <button key={item.id} className="text-button" aria-pressed={favoritePublishers.includes(item.id)} onClick={() => followPublisher(item.id)}>{item.name}</button>)}</div>
             </div>}
           </>}
-          {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} Your list is stored in this browser.</p> :
+          {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} {account && savedView ? 'Your saved articles are synced to your account.' : 'Your list is stored in this browser.'}</p> :
             <>
               <details className="filter-disclosure" key={view + ':' + category}>
                 <summary className="filter-summary">
