@@ -111,3 +111,16 @@ export function groupFeedArticles(articles) {
   }
   return result;
 }
+
+
+// Highlight a recent real photo without changing the date order of other stories.
+export function featuredStoryIndex(items) {
+  if (items.length < 3) return -1;
+  const newest = Date.parse(items[0].article.publishedAt);
+  if (!Number.isFinite(newest)) return 0;
+  const recentPhoto = items.findIndex(({ article }) => {
+    const time = Date.parse(article.publishedAt);
+    return Boolean(article.urlToImage) && Number.isFinite(time) && newest - time <= 72 * 60 * 60 * 1000;
+  });
+  return recentPhoto >= 0 ? recentPhoto : 0;
+}

@@ -116,6 +116,8 @@ export default function App() {
   const recordRead = article => setHistory(items => recordArticleOpen(items, article));
   const removeHistory = url => setHistory(items => items.filter(item => item.url !== url));
   const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'local' ? 'Local news' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
+  const defaultSort = personalView ? 'recommended' : 'newest';
+  const activeFilters = Number(source !== 'all') + Number(dateRange !== 'all') + Number(sort !== defaultSort);
   const articles = useMemo(() => {
     const visible = localView ? (savedView ? bookmarks : history) : filterArticles(feed.articles, { dateRange, sort, source });
     // Maintain recommendation rank without an O(n²) repeated array scan.
@@ -138,7 +140,7 @@ export default function App() {
             {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
             {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
-          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official government and local agency announcements, with original source links. Photos are from the original agency article where available. Broader news sources are available for personal self-hosted use.</p>}
+          {__PUBLIC_DEMO__ && <p className="source-note">Public demo · Official news and original photos where available.</p>}
           {view === 'feed' && category === 'local' && <div className="local-news-intro">
             <p>Los Angeles County and nearby City of Los Angeles announcements.</p>
             <div className="local-news-links"><span>More official local news:</span>
@@ -155,6 +157,11 @@ export default function App() {
           </>}
           {localView ? <p className="source-note">{historyView ? 'Links you open from Grapevine appear here; this does not track time spent or activity on publisher websites.' : 'Save a headline to read later, then open it at the original publisher.'} Your list is stored in this browser.</p> :
             <>
+              <details className="filter-disclosure" key={view + ':' + category}>
+                <summary className="filter-summary">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--filter-control-bg)"/><circle cx="15" cy="17" r="2.5" fill="var(--filter-control-bg)"/></svg>
+                  Filters{activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+                </summary>
               <div className="feed-controls">
                 <label className="source-filter">Publisher
                   <select value={source} onChange={event => setSource(event.target.value)} aria-label="Filter by publisher">
@@ -164,16 +171,18 @@ export default function App() {
                 </label>
                 {source !== 'all' && <button className="text-button" aria-pressed={favoritePublishers.includes(source)} onClick={() => followPublisher(source)}>{favoritePublishers.includes(source) ? '★ Following' : '☆ Follow publisher'}</button>}
                 <DiscoveryFilters dateRange={dateRange} onDateRangeChange={setDateRange} sort={sort} onSortChange={setSort} recommended={personalView} />
+                {activeFilters > 0 && <button className="text-button" type="button" onClick={() => { setSource('all'); setDateRange('all'); setSort(defaultSort); }}>Reset filters</button>}
               </div>
+              </details>
               {query && <p className="source-note">Search covers available headlines, not the entire web.</p>}
               {!loading && (feed.stale || error && articles.length > 0) && <div className="feed-notice" role="status">Some headlines are cached or unavailable. Newer articles will appear when the feed is available again.</div>}
-              {!loading && feed.unavailableSources?.length > 0 && <p className="source-note" role="status">Currently unavailable: {feed.unavailableSources.join(', ')}. Other sources are still available.</p>}
+              {!loading && feed.unavailableSources?.length > 0 && <details className="source-note source-status"><summary>{feed.unavailableSources.length} {feed.unavailableSources.length === 1 ? 'source' : 'sources'} temporarily unavailable</summary><p>{feed.unavailableSources.join(', ')}. Other sources are still available.</p></details>}
             </>}
           {activeTopic && <div className="active-topic-filter" role="status"><span>Showing {articles.length} {articles.length === 1 ? 'article' : 'articles'} tagged <strong>{activeTopic}</strong></span><button type="button" className="text-button" onClick={() => setActiveTopic('')}>Clear topic</button></div>}
           {!localView && loading && !articles.length ? <p className="status">Loading headlines…</p> :
             !localView && error && !articles.length ? <div className="status" role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> :
             trendingView ? <TrendingStories articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} /> :
-            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} groupCoverage={source === 'all' && !localView} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
+            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} groupCoverage={source === 'all' && !localView} lead={view === 'feed' && !query && category === 'general' && source === 'all' && sort === 'newest'} />}
         </section>
         <aside className="column-weather">
           <Weather />

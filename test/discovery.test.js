@@ -72,3 +72,11 @@ test('standard feed groups only corroborating coverage and respects requested or
   assert.deepEqual(items[1].coverage,[]);
   assert.deepEqual(items[2].coverage,[d]);
 });
+
+test('featured story highlights a recent genuine photo without moving older photos ahead of current news', async () => {
+  const { featuredStoryIndex } = await import('../client/src/utils/discovery.mjs');
+  const items = ['2026-12-31T15:00:00Z','2026-12-30T15:00:00Z','2026-12-28T14:00:00Z'].map((publishedAt,i)=>({article:{publishedAt,urlToImage:i===0?'':'https://agency.gov/image.jpg'}}));
+  assert.equal(featuredStoryIndex(items),1);
+  assert.equal(featuredStoryIndex([items[0],{article:{...items[1].article,urlToImage:''}},items[2]]),0);
+  assert.equal(featuredStoryIndex(items.slice(0,2)),-1);
+});
