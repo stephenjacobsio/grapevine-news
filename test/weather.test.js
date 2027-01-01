@@ -34,3 +34,24 @@ test('weather can return recent stale data on upstream failure', async () => {
   now = 11000;
   await assert.rejects(service.getWeather(34, -118), /offline/);
 });
+
+test('Open-Meteo normalizes upcoming hours, actual metrics and absent chance of rain', async () => {
+  const service = createWeatherService({ fetchImpl: async url => {
+    assert.match(url, /precipitation_probability/);
+    assert.match(url, /wind_speed_unit=mph/);
+    return Response.json({
+      ...sample,
+      current: { ...sample.current, time: '2026-12-21T10:30', apparent_temperature: 58, relative_humidity_2m: 75, wind_speed_10m: 8 },
+      hourly: { time: ['2026-12-21T09:00', '2026-12-21T10:00', '2026-12-21T11:00'], temperature_2m: [55, 60, 61], weather_code: [0, 0, 61], precipitation_probability: [0, 15, null] },
+      daily: { ...sample.daily, precipitation_probability_max: [90] },
+    });
+  } });
+  const data = await service.getWeather(34, -118);
+  assert.equal(data.current.feelsLike, 58);
+  assert.equal(data.current.humidity, 75);
+  assert.equal(data.current.windMph, 8);
+  assert.equal(data.hourly.length, 2);
+  assert.equal(data.hourly[0].precipitation, 15);
+  assert.equal(data.hourly[1].precipitation, null);
+  assert.equal(data.daily[0].precipitation, 90);
+});

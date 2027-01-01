@@ -1,7 +1,9 @@
 export function personalRequests(topics, publishers, source = 'all') {
+  const localSources = new Set(['la-mayor', 'la-county-district-5']);
+  if (localSources.has(source)) return [{ category: 'local', source }];
   const pairs = [{ category: 'general', source }];
-  for (const category of topics) if (category && category !== 'general') pairs.push({ category, source });
-  if (source === 'all') for (const publisher of publishers) pairs.push({ category: 'general', source: publisher });
+  for (const category of topics) if (category && category !== 'general' && (category !== 'local' || source === 'all')) pairs.push({ category, source });
+  if (source === 'all') for (const publisher of publishers) pairs.push({ category: localSources.has(publisher) ? 'local' : 'general', source: publisher });
   return [...new Map(pairs.map(pair => [`${pair.category}:${pair.source}`, pair])).values()];
 }
 

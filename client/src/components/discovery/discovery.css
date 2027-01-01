@@ -31,3 +31,12 @@
 [data-theme='dark'] .cluster-intro h2 a, [data-theme='dark'] .cluster-coverage li a { color: #e7edf8; }
 [data-theme='dark'] .cluster-intro h2 a:hover, [data-theme='dark'] .cluster-coverage li a:hover { color: #a8c1ff; }
 [data-theme='dark'] .cluster-coverage, [data-theme='dark'] .cluster-coverage li { border-color: #303d51; }
+.cluster-image-area .article-media { width: 112px; margin: 0; }
+.cluster-image-area .article-image { width: 100%; display: block; }
+@media (max-width: 540px) {
+  .cluster-intro { flex-direction: column-reverse; }
+  .cluster-image-area { width: 100%; align-items: flex-start; }
+  .cluster-image-area .article-media { flex: 1; width: auto; min-width: 0; }
+  .cluster-image-area .article-image { max-height: 180px; width: 100%; }
+  .cluster-image-area .bookmark-button { margin-left: auto; }
+}

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import ArticleImage from '../article/article-image';
 import News from '../news/news';
 import ArticleTopics from '../article-topics/article-topics';
 import { groupTrendingStories } from '../../utils/discovery.mjs';
@@ -27,7 +28,7 @@ export function DiscoveryFilters({ dateRange, onDateRangeChange, sort, onSortCha
 }
 
 export function TrendingStories({ articles, savedUrls, onSave, onRead, activeTopic, onTopicChange }) {
-  const groups = groupTrendingStories(articles);
+  const groups = useMemo(() => groupTrendingStories(articles), [articles]);
   const grouped = new Set(groups.flatMap(group => group.articles.map(article => article.url)));
   const ungrouped = articles.filter(article => !grouped.has(article.url));
   const read = article => onRead?.(article);
@@ -53,11 +54,11 @@ export function TrendingStories({ articles, savedUrls, onSave, onRead, activeTop
                 <ArticleTopics article={lead} activeTopic={activeTopic} onTopicChange={onTopicChange} />
               </div>
               <div className="cluster-image-area">
-                {lead.urlToImage && <img src={lead.urlToImage} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true; }} />}
+                <ArticleImage article={lead} />
                 {bookmark(lead)}
               </div>
             </div>
-            <details className="cluster-coverage" open>
+            <details className="cluster-coverage">
               <summary>More coverage ({coverage.length - 1})</summary>
               <ul>
                 {coverage.slice(1).map(article => (

@@ -1,6 +1,7 @@
 const categories = [
   'World',
   'US',
+  'Local',
   'Business',
   'Entertainment',
   'Sports',

@@ -1,6 +1,9 @@
 // The hosted portfolio uses government-authored headlines, not the personal RSS
-// publishers or the development-only NewsAPI plan. No third-party images are copied.
+// publishers or the development-only NewsAPI plan. Only verified credited
+// agency photos already embedded in the feed are displayed; no images are copied.
 const { createNewsService } = require('./news');
+const { localPublishers } = require('./local-news');
+const { nasaFeedPhoto } = require('./article-images');
 const { createWeatherService, DEFAULT_COORDINATES } = require('./weather');
 
 const source = (id, name, url, feed, topics) => ({
@@ -8,12 +11,13 @@ const source = (id, name, url, feed, topics) => ({
   feeds: Object.fromEntries(['general', ...topics].map(topic => [topic, feed])),
 });
 const publishers = [
-  source('nasa', 'NASA', 'https://www.nasa.gov/news-release/', 'https://www.nasa.gov/rss/dyn/breaking_news.rss', ['science', 'technology']),
+  { ...source('nasa', 'NASA', 'https://www.nasa.gov/news-release/', 'https://www.nasa.gov/rss/dyn/breaking_news.rss', ['science', 'technology']), feedPhoto: nasaFeedPhoto },
   source('federal-reserve', 'Federal Reserve', 'https://www.federalreserve.gov/newsevents.htm', 'https://www.federalreserve.gov/feeds/press_all.xml', ['business', 'us']),
   source('usgs', 'U.S. Geological Survey', 'https://www.usgs.gov/news/news-releases/national-news-releases', 'https://www.usgs.gov/news/national-news-release/feed', ['science', 'us']),
   { id: 'nist', name: 'NIST', url: 'https://www.nist.gov/news-events/news', includeImages: false,
     feeds: { general: 'https://www.nist.gov/news-events/news/rss.xml', science: 'https://www.nist.gov/news-events/news/rss.xml',
       technology: 'https://www.nist.gov/news-events/information%20technology/rss.xml', health: 'https://www.nist.gov/news-events/health/rss.xml' } },
+  ...localPublishers,
 ];
 
 function createPublicNews(options = {}) {
@@ -45,20 +49,37 @@ async function fetchPublicForecast(latitude, longitude, fetchImpl) {
   if (forecast.origin !== 'https://api.weather.gov' || !/^\/gridpoints\/[A-Z]+\/\d+,\d+\/forecast$/.test(forecast.pathname)) {
     throw new Error('Invalid forecast location');
   }
-  const data = await read(forecast.href);
+  let hourlyForecast;
+  try { hourlyForecast = new URL(properties.forecastHourly); } catch { /* optional */ }
+  const hourlyValid = hourlyForecast?.origin === 'https://api.weather.gov'
+    && /^\/gridpoints\/[A-Z]+\/\d+,\d+\/forecast\/hourly$/.test(hourlyForecast.pathname);
+  const [data, hourlyData] = await Promise.all([
+    read(forecast.href), hourlyValid ? read(hourlyForecast.href).catch(() => null) : null,
+  ]);
   const periods = data.properties?.periods;
   if (!periods?.length) throw new Error('Weather forecast temporarily unavailable');
+  const precipitation = period => {
+    const value = period?.probabilityOfPrecipitation?.value;
+    return Number.isFinite(value) ? value : null;
+  };
   const days = new Map();
   for (const period of periods) {
     const date = period.startTime.slice(0, 10);
-    const day = days.get(date) || { date, high: null, low: null, label: period.shortForecast, icon: forecastIcon(period.shortForecast) };
+    const day = days.get(date) || { date, high: null, low: null, precipitation: null, label: period.shortForecast, icon: forecastIcon(period.shortForecast) };
     day[period.isDaytime ? 'high' : 'low'] = period.temperature;
+    const chance = precipitation(period);
+    if (chance !== null) day.precipitation = Math.max(day.precipitation ?? 0, chance);
     days.set(date, day);
   }
-  const next = periods[0];
+  const hourly = (hourlyData?.properties?.periods || []).slice(0, 12).map(period => ({
+    time: period.startTime, temperature: period.temperature, precipitation: precipitation(period),
+    label: period.shortForecast, icon: forecastIcon(period.shortForecast), wind: period.windSpeed || null,
+  }));
+  const next = hourlyData?.properties?.periods?.[0] || periods[0];
   return {
     timezone: properties.timeZone,
-    current: { temperature: next.temperature, label: next.shortForecast, icon: forecastIcon(next.shortForecast) },
+    current: { temperature: next.temperature, label: next.shortForecast, icon: forecastIcon(next.shortForecast), precipitation: precipitation(next), wind: next.windSpeed || null },
+    hourly,
     daily: [...days.values()].slice(0, 7),
   };
 }

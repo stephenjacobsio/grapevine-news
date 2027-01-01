@@ -68,7 +68,7 @@ test('source filter only fetches selected publisher and remains compatible with 
   await assert.rejects(service.getNewsResult({ ...options, source: 'bad' }), RangeError);
   await assert.rejects(service.getNewsResult({ ...options, category: 'bad' }), RangeError);
 });
-test('deduplication removes matching normalized URLs or titles without merging related reporting', () => {
+test('deduplication removes matching URLs and same-publisher titles but preserves independent coverage', () => {
   const article = (title, url, id, publishedAt = '2026-11-20T10:00:00Z') => ({ title, url, source: { id }, publishedAt });
   const articles = [
     article('The vote passed', 'https://example.com/1?utm_source=x', 'one'),
@@ -76,7 +76,8 @@ test('deduplication removes matching normalized URLs or titles without merging r
     article('THE VOTE PASSED!', 'https://other.example.com/9', 'two'),
     article('How the vote passed', 'https://other.example.com/10', 'two'),
     article('What comes next', 'https://example.com/2', 'one'),
+    article('The vote passed!', 'https://example.com/3', 'one'),
   ];
-  assert.deepEqual(balancedArticles(articles).map(a => a.title), ['The vote passed', 'How the vote passed', 'What comes next']);
+  assert.deepEqual(balancedArticles(articles).map(a => a.title), ['The vote passed', 'THE VOTE PASSED!', 'What comes next', 'How the vote passed']);
   assert.deepEqual(new Set(balancedArticles(articles, 2).map(a => a.source.id)), new Set(['one','two']));
 });

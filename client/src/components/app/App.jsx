@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Navigation from '../navigation/navigation';
 import Weather from '../weather/weather';
 import News from '../news/news';
@@ -115,12 +115,15 @@ export default function App() {
   const saveArticle = article => setBookmarks(items => toggleBookmark(items, article));
   const recordRead = article => setHistory(items => recordArticleOpen(items, article));
   const removeHistory = url => setHistory(items => items.filter(item => item.url !== url));
-  const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
-  const visibleArticles = localView ? (savedView ? bookmarks : history) : filterArticles(feed.articles, { dateRange, sort, source });
-  // On For you, keep preference ranking when reader chooses recommended ordering.
-  const sortedArticles = personalView && sort === 'recommended' ? feed.articles.filter(item => visibleArticles.includes(item)) : visibleArticles;
-  const articles = filterArticlesByTopic(sortedArticles, activeTopic);
-  const savedUrls = new Set(bookmarks.map(item => item.url));
+  const heading = savedView ? 'Saved articles' : historyView ? 'Reading history' : personalView ? 'For you' : trendingView ? 'Trending stories' : query ? `Results for "${query}"` : category === 'general' ? 'Top stories' : category === 'local' ? 'Local news' : category === 'us' ? 'U.S. news' : category[0].toUpperCase() + category.slice(1);
+  const articles = useMemo(() => {
+    const visible = localView ? (savedView ? bookmarks : history) : filterArticles(feed.articles, { dateRange, sort, source });
+    // Maintain recommendation rank without an O(n²) repeated array scan.
+    const included = personalView && sort === 'recommended' ? new Set(visible) : null;
+    const sorted = included ? feed.articles.filter(item => included.has(item)) : visible;
+    return filterArticlesByTopic(sorted, activeTopic);
+  }, [localView, savedView, bookmarks, history, feed.articles, dateRange, sort, source, personalView, activeTopic]);
+  const savedUrls = useMemo(() => new Set(bookmarks.map(item => item.url)), [bookmarks]);
 
   return (
     <>
@@ -135,7 +138,14 @@ export default function App() {
             {personalView && <button className="text-button" aria-expanded={showInterests} onClick={() => setShowInterests(value => !value)}>Manage interests</button>}
             {historyView && history.length > 0 && <button className="text-button" onClick={() => setHistory([])}>Clear history</button>}
           </div>
-          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official U.S. agency announcements, with original source links. Topic illustrations are original artwork, not article photos. Broader news sources are available for personal self-hosted use.</p>}
+          {__PUBLIC_DEMO__ && <p className="source-note">Public portfolio demo · Live official government and local agency announcements, with original source links. Photos are from the original agency article where available. Broader news sources are available for personal self-hosted use.</p>}
+          {view === 'feed' && category === 'local' && <div className="local-news-intro">
+            <p>Los Angeles County and nearby City of Los Angeles announcements.</p>
+            <div className="local-news-links"><span>More official local news:</span>
+              <a href="https://santaclarita.gov/news/" target="_blank" rel="noopener noreferrer">Santa Clarita ↗</a>
+              <a href="https://lacounty.gov/newsroom/latest-news/news-releases/" target="_blank" rel="noopener noreferrer">LA County ↗</a>
+            </div>
+          </div>}
           {personalView && <>
             <p className="source-note">Follow topics and publishers to bring their latest headlines to the top of this feed. Other top stories stay available.</p>
             {(showInterests || (!favorites.length && !favoritePublishers.length)) && <div className="interest-panel">
@@ -163,7 +173,7 @@ export default function App() {
           {!localView && loading && !articles.length ? <p className="status">Loading headlines…</p> :
             !localView && error && !articles.length ? <div className="status" role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>Retry</button></div> :
             trendingView ? <TrendingStories articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} /> :
-            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
+            <News articles={articles} savedUrls={savedUrls} onSave={saveArticle} onRead={recordRead} activeTopic={activeTopic} onTopicChange={toggleTopic} savedView={savedView} historyView={historyView} onRemoveHistory={removeHistory} groupCoverage={source === 'all' && !localView} lead={view === 'feed' && !query && category === 'general' && source === 'all'} />}
         </section>
         <aside className="column-weather">
           <Weather />

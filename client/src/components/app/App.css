@@ -29,3 +29,18 @@ h1 { margin: 4px 0 10px; font-size: 32px; letter-spacing: -.035em; }
 
 .active-topic-filter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 12px; margin-top: 14px; background: #eaf1ff; border: 1px solid #d1def8; border-radius: 8px; color: #315188; font-size: 13px; }
 [data-theme='dark'] .active-topic-filter { background: #26354c; border-color: #40536f; color: #bfd1f8; }
+@media (max-width: 600px) {
+  .content-container { margin: 18px auto; padding: 0 12px; gap: 20px; }
+  .section-heading { align-items: flex-start; flex-wrap: wrap; }
+  .feed-controls { align-items: flex-start; gap: 10px; justify-content: flex-start; }
+  .source-filter { gap: 5px; flex-wrap: wrap; min-width: 0; }
+  .source-filter select { max-width: 100%; min-height: 40px; }
+  .discovery-filters { gap: 10px; flex: 1 1 100%; }
+  .text-button { min-height: 40px; }
+  .source-note { line-height: 1.6; }
+}
+
+.local-news-intro { margin: 0 0 1rem; font-size: .88rem; line-height: 1.55; }
+.local-news-intro p { margin: 0 0 .4rem; }
+.local-news-links { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .8rem; row-gap: .25rem; }
+.local-news-links a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }

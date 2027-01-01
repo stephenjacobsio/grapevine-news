@@ -1,7 +1,8 @@
 const Parser = require('rss-parser');
 const { createHash } = require('node:crypto');
+const { localPublishers } = require('./local-news');
 
-const categories = ['general', 'world', 'us', 'business', 'entertainment', 'sports', 'science', 'technology', 'health'];
+const categories = ['general', 'world', 'us', 'business', 'entertainment', 'sports', 'science', 'technology', 'health', 'local'];
 const bbc = 'https://feeds.bbci.co.uk/news';
 const feeds = {
   general: `${bbc}/rss.xml`, world: `${bbc}/world/rss.xml`, us: `${bbc}/us_and_canada/rss.xml`,
@@ -41,6 +42,7 @@ const publishers = [
     general: 'main', world: 'world', us: 'us', business: 'moneywatch', entertainment: 'entertainment',
     technology: 'technology', health: 'health', science: 'science', sports: 'sports',
   }) },
+  ...localPublishers,
 ];
 const apiPublisher = { id: 'newsapi', name: 'NewsAPI publishers', url: 'https://newsapi.org/' };
 const parser = new Parser({
@@ -78,13 +80,15 @@ function imageFrom(item) {
 function dateValue(value) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  return Number.isNaN(date.getTime()) ? null : /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : date.toISOString();
 }
 function rssArticle(item, category, publisher = publishers[0]) {
+  const photo = publisher.feedPhoto?.(item);
   return {
     title: typeof item.title === 'string' ? item.title.trim() : '',
     url: safeUrl(item.link),
-    urlToImage: publisher.includeImages === false ? '' : imageFrom(item),
+    urlToImage: publisher.feedPhoto ? (photo?.url || '') : publisher.includeImages === false ? '' : imageFrom(item),
+    ...(photo?.credit ? { imageCredit: photo.credit } : {}),
     publishedAt: dateValue(item.isoDate || item.pubDate),
     source: { id: publisher.id, url: publisher.url, name: publisher.id === 'bbc' && category === 'sports' ? 'BBC Sport' : publisher.name },
   };
@@ -105,6 +109,7 @@ function normalizedTitle(value) {
 }
 const sortNewest = (a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0);
 
+// Deduplicate within an outlet; keep independent publishers’ coverage for the story group.
 // Preserve chronological order within each source and reserve an even share for each
 // contributing outlet. The overall feed is then sorted newest-first.
 function balancedArticles(articles, limit = 80) {
@@ -113,7 +118,7 @@ function balancedArticles(articles, limit = 80) {
   const groups = new Map();
   for (const article of [...articles].sort(sortNewest)) {
     const url = normalizedUrl(article.url);
-    const title = normalizedTitle(article.title);
+    const title = `${article.source.id}:${normalizedTitle(article.title)}`;
     if (urls.has(url) || titles.has(title)) continue;
     urls.add(url);
     titles.add(title);
@@ -143,8 +148,9 @@ function createNewsService({
   const failures = new Map();
   const MAX_CACHE_ENTRIES = 160;
 
-  function getSources({ key = process.env.NEWS_API_KEY } = {}) {
-    return [...config, ...(key ? [apiPublisher] : [])].map(({ id, name, url }) => ({ id, name, url }));
+  function getSources({ key = process.env.NEWS_API_KEY, category = 'general' } = {}) {
+    const available = config.filter(p => category === 'local' ? !!p.feeds.local : !p.feeds.local);
+    return [...available, ...(key && category !== 'local' ? [apiPublisher] : [])].map(({ id, name, url }) => ({ id, name, url }));
   }
   function cacheSet(id, value) {
     cache.delete(id);
@@ -183,8 +189,9 @@ function createNewsService({
     return cached(publisher.feeds[category], async () => {
       const response = await fetchImpl(publisher.feeds[category], { signal: AbortSignal.timeout(timeoutMs) });
       if (!response.ok) throw new Error('News feed temporarily unavailable');
-      const feed = await parser.parseString(await response.text());
-      return feed.items.map(item => rssArticle(item, category, publisher)).filter(article => article.title && article.url);
+      const body = await response.text();
+      const items = publisher.readIndex ? publisher.readIndex(body) : (await parser.parseString(body)).items;
+      return items.map(item => rssArticle(item, category, publisher)).filter(article => article.title && article.url);
     }, publisher.ttlMs ?? ttlMs, publisher.ttlMs);
   }
   function newsApi(category, query, key) {
@@ -212,13 +219,14 @@ function createNewsService({
   }
   async function getNewsResult({ category = 'general', query = '', source = 'all', key = process.env.NEWS_API_KEY } = {}) {
     if (!categories.includes(category)) throw new RangeError('Unknown category');
-    const sources = getSources({ key });
+    const sources = getSources({ key, category });
     if (source !== 'all' && !sources.some(publisher => publisher.id === source)) throw new RangeError('Unknown source');
-    const selected = config.filter(publisher => source === 'all' || source === publisher.id);
+    const allowed = new Set(sources.map(publisher => publisher.id));
+    const selected = config.filter(publisher => allowed.has(publisher.id) && (source === 'all' || source === publisher.id));
     const jobs = selected.filter(publisher => publisher.feeds[category]).map(publisher => ({
       publisher, promise: readFeed(publisher, category),
     }));
-    if (key && (source === 'all' || source === 'newsapi') && (query || category !== 'world')) {
+    if (key && category !== 'local' && (source === 'all' || source === 'newsapi') && (query || category !== 'world')) {
       jobs.push({ publisher: apiPublisher, promise: newsApi(category, query, key) });
     }
     const outcomes = await Promise.allSettled(jobs.map(job => job.promise));
