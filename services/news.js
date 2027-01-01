@@ -187,7 +187,7 @@ function createNewsService({
   }
   function readFeed(publisher, category) {
     return cached(publisher.feeds[category], async () => {
-      const response = await fetchImpl(publisher.feeds[category], { signal: AbortSignal.timeout(timeoutMs) });
+      const response = await fetchImpl(publisher.feeds[category], { headers: { 'User-Agent': 'GrapevineNews/1.0 (+https://github.com/stephenjacobsio/grapevine-news)', Accept: 'application/rss+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5' }, signal: AbortSignal.timeout(timeoutMs) });
       if (!response.ok) throw new Error('News feed temporarily unavailable');
       const body = await response.text();
       const items = publisher.readIndex ? publisher.readIndex(body) : (await parser.parseString(body)).items;

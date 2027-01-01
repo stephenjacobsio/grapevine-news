@@ -43,4 +43,59 @@ function nasaFeedPhoto(item) {
   }
   return null;
 }
-module.exports = { nasaFeedPhoto };
+
+// NOAA's published RSS description includes the original figure, its caption,
+// and image credit. Match within one figure and reject non-NOAA attribution.
+function noaaPhotoUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.origin !== 'https://www.noaa.gov' || url.username || url.password) return '';
+    const path = decodeURIComponent(url.pathname);
+    return /^\/sites\/default\/files\/(?:styles\/[^/]+\/public\/)?[^?#]+\.(?:jpe?g|webp|avif|png)$/i.test(path)
+      && !nonPhoto.test(path.replace(/[_-]+/g, ' ')) && !thirdParty.test(path) ? url.href : '';
+  } catch { return ''; }
+}
+
+function noaaFeedPhoto(item) {
+  const html = item.content;
+  if (typeof html !== 'string' || html.length > 512_000) return null;
+  const doc = parseDocument(html);
+  for (const figure of DomUtils.findAll(node => node.name === 'figure', doc.children)) {
+    const pictures = DomUtils.findAll(node => node.name === 'img', figure.children);
+    const credits = DomUtils.findAll(node => hasClass(node, 'credit'), figure.children);
+    if (pictures.length !== 1 || credits.length !== 1) continue;
+    const credit = DomUtils.textContent(credits[0]).replace(/\s+/g, ' ').trim().replace(/^\(?Image credit:\s*/i, '').replace(/\)$/, '');
+    if (!/^NOAA(?:$|[ /])/i.test(credit) || credit.length > 160 || thirdParty.test(credit)
+        || /\b(?:CIRA|CIRES|university|institute|cooperative|courtesy|partner|foundation|Inc\.|LLC)\b/i.test(credit)) continue;
+    const { src, srcset = '', alt = '' } = pictures[0].attribs || {};
+    const original = noaaPhotoUrl(src);
+    if (!original || nonPhoto.test(alt) || /holiday card|greeting card|clip art/i.test(alt)) continue;
+    const originalFile = new URL(original).pathname.split('/').at(-1);
+    const alternatives = [...srcset.matchAll(/(\S+)\s+(\d+)w(?:\s*,\s*|$)/g)]
+      .map(match => ({ url: noaaPhotoUrl(match[1]), width: Number(match[2]) }))
+      .filter(candidate => candidate.url && candidate.width >= 320 && candidate.width <= 1000
+        && new URL(candidate.url).pathname.split('/').at(-1).replace(/\.webp$/, '') === originalFile)
+      .sort((a,b) => Math.abs(a.width-650) - Math.abs(b.width-650));
+    return { url: alternatives[0]?.url || original, credit };
+  }
+  return null;
+}
+
+// DVIDS's official news RSS supplies article-specific public-use thumbnails.
+// Accept the provider's photo rendition only, not graphics or arbitrary CDN links.
+function dvidsFeedPhoto(item) {
+  try {
+    const article = new URL(item.link);
+    if (article.origin !== 'https://www.dvidshub.net' || !/^\/news\/\d+\//.test(article.pathname)) return null;
+    for (const node of Array.isArray(item.thumbnail) ? item.thumbnail : [item.thumbnail]) {
+      const url = new URL(node?.$?.url || node?.url || '');
+      if (url.origin === 'https://d1ldvf68ux039x.cloudfront.net' && !url.username && !url.password
+          && /^\/thumbs\/photos\/\d{4}\/\d+\/\d+w_q\d+\.jpg$/i.test(url.pathname)) {
+        return { url: url.href, credit: 'DVIDS (official article photo)' };
+      }
+    }
+  } catch { /* Missing or invalid thumbnail */ }
+  return null;
+}
+
+module.exports = { nasaFeedPhoto, noaaFeedPhoto, dvidsFeedPhoto };
