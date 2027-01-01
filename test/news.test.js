@@ -81,3 +81,23 @@ test('deduplication removes matching URLs and same-publisher titles but preserve
   assert.deepEqual(balancedArticles(articles).map(a => a.title), ['The vote passed', 'THE VOTE PASSED!', 'What comes next', 'How the vote passed']);
   assert.deepEqual(new Set(balancedArticles(articles, 2).map(a => a.source.id)), new Set(['one','two']));
 });
+
+test('self-hosted catalog includes mainstream, all demo publishers, and verified regional and international sources', async () => {
+  const { publishers, categories, createNewsService } = require('../services/news');
+  const { publishers:demo } = require('../services/public-demo');
+  assert.ok(demo.every(p=>publishers.some(x=>x.id===p.id)));
+  assert.ok(['bbc','guardian','abc','fox','washington-post','nbc','npr','cbs','kpbs','calmatters','global-voices'].every(id=>publishers.some(p=>p.id===id)));
+  assert.ok(['world','entertainment','sports'].every(category=>categories.includes(category)));
+  const service=createNewsService();
+  assert.ok(service.getSources({category:'local'}).some(p=>p.id==='kpbs'));
+  assert.ok(service.getSources({category:'general'}).some(p=>p.id==='kpbs'));
+});
+
+test('personal-mode feeds use actual larger media and reject tracking pixels and logos', () => {
+  const {rssArticle}=require('../services/news');
+  const item={title:'Live article',link:'https://example.org/story',thumbnail:[{$:{url:'https://example.org/photo-small.jpg'}}],mediaContent:[{$:{type:'image/jpeg',url:'https://example.org/photo-large.jpg',width:'800'}}]};
+  assert.equal(rssArticle(item,'general').urlToImage,'https://example.org/photo-large.jpg');
+  const embedded={title:'Headline',link:'https://example.org/story',content:'<img src="https://example.org/tracking.gif" width="1" height="1"><img src="https://example.org/logo.png"><figure><img src="https://example.org/story-photo.jpg" width="600" height="400"></figure>'};
+  assert.equal(rssArticle(embedded,'general').urlToImage,'https://example.org/story-photo.jpg');
+  assert.equal(rssArticle({...embedded,content:'<img src="https://example.org/logo.png">'},'general').urlToImage,'');
+});

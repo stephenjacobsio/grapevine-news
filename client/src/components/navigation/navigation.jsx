@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import categories from './categories/categories';
 import './navigation.css';
 
-export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], view, savedCount, onViewChange }) {
+export default function Navigation({ category, query, onCategoryChange, onSearch, darkMode, onToggleTheme, favorites = [], view, savedCount, onViewChange, account, onLogout }) {
   const [search, setSearch] = useState(query);
   useEffect(() => setSearch(query), [query]);
   const favoriteLabels = categories.filter(label => favorites.includes(label.toLowerCase()));
@@ -24,6 +24,7 @@ export default function Navigation({ category, query, onCategoryChange, onSearch
         <button className="theme-toggle" type="button" aria-label="Dark mode" aria-pressed={darkMode} onClick={onToggleTheme}>
           <span aria-hidden="true">{darkMode ? '☀' : '☾'}</span> <span>{darkMode ? 'Light' : 'Dark'}</span>
         </button>
+        {account && <button className="theme-toggle" type="button" onClick={onLogout} aria-label="Log out" title={account.username}>Log out</button>}
         </div>
       </div>
       <nav className="categories" aria-label="News categories">

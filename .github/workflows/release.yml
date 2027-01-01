@@ -1,0 +1,200 @@
+name: Release
+run-name: Release ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v0.7.0 or v0.7.0-rc.1)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: grapevine-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      revision: ${{ steps.version.outputs.revision }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate SemVer and master ancestry
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/master ]]; then
+            echo "Dispatch releases from master only." >&2
+            exit 1
+          fi
+          version=$(python3 .github/scripts/release.py validate)
+          revision=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$revision" origin/master
+          printf 'version=%s\nrevision=%s\ntag=%s\n' "$version" "$revision" "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
+  # The same validation is used by PRs; tagged releases do not bypass it.
+  test:
+    needs: validate
+    uses: ./.github/workflows/build.yml
+
+  ensure-tag:
+    needs: [validate, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      RELEASE_SHA: ${{ needs.validate.outputs.revision }}
+      RELEASE_EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          fetch-depth: 0
+      - name: Verify or create immutable Git tag
+        run: bash .github/scripts/ensure-release-tag.sh
+
+  publish:
+    needs: [validate, test, ensure-tag]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+    env:
+      APP_VERSION: ${{ needs.validate.outputs.version }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      RELEASE_SHA: ${{ needs.validate.outputs.revision }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v4
+      - name: Check whether exact image is already published
+        id: existing
+        run: |
+          digest=$(python3 .github/scripts/release.py existing)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Sign in for publishing
+        if: steps.existing.outputs.digest == ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish exact multi-platform image
+        if: steps.existing.outputs.digest == ''
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.DOCKERHUB_IMAGE }}:${{ env.APP_VERSION }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
+            org.opencontainers.image.version=${{ env.APP_VERSION }}
+            org.opencontainers.image.description=Self-hosted Grapevine News reader
+            org.opencontainers.image.licenses=MIT
+      - name: Verify exact public image and clean install
+        id: verify
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          digest=$(python3 .github/scripts/release.py verify)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          export GRAPEVINE_IMAGE="$DOCKERHUB_IMAGE:$APP_VERSION"
+          docker pull --platform linux/amd64 "$GRAPEVINE_IMAGE"
+          test "$(docker image inspect "$GRAPEVINE_IMAGE" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$RELEASE_SHA"
+          node scripts/compose-smoke.mjs
+
+  release:
+    needs: [validate, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP_VERSION: ${{ needs.validate.outputs.version }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      RELEASE_SHA: ${{ needs.validate.outputs.revision }}
+      DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      DIGEST: ${{ needs.publish.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Plan monotonic aliases
+        id: aliases
+        run: |
+          test "$(python3 .github/scripts/release.py verify)" = "$DIGEST"
+          python3 .github/scripts/release.py aliases > /tmp/grapevine-aliases
+          echo "needed=$(test -s /tmp/grapevine-aliases && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        if: steps.aliases.outputs.needed == 'yes'
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Promote only forward-moving stable aliases
+        if: steps.aliases.outputs.needed == 'yes'
+        run: |
+          while read -r alias; do
+            docker buildx imagetools create --tag "$DOCKERHUB_IMAGE:$alias" "$DOCKERHUB_IMAGE@$DIGEST"
+            actual=$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$DOCKERHUB_IMAGE:$alias")
+            test "$actual" = "$DIGEST"
+          done < /tmp/grapevine-aliases
+      - name: Package version-pinned installation
+        run: |
+          mkdir -p release
+          cp compose.release.yml release/compose.yml
+          cp LICENSE release/LICENSE
+          sed '/^[[:space:]#]*GRAPEVINE_IMAGE=/d' .env.example > release/.env.example
+          printf '\nGRAPEVINE_IMAGE=%s:%s\n' "$DOCKERHUB_IMAGE" "$APP_VERSION" >> release/.env.example
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -C release . | gzip -n > "grapevine-$RELEASE_TAG-compose.tar.gz"
+      - name: Publish GitHub release after Docker verification
+        run: |
+          asset="grapevine-$RELEASE_TAG-compose.tar.gz"
+          marker="<!-- grapevine-release:$RELEASE_SHA:$DIGEST -->"
+          flags=(--latest=false)
+          if [[ "$APP_VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          elif [[ "$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$DOCKERHUB_IMAGE:latest")" == "$DIGEST" ]]; then
+            flags=(--latest)
+          fi
+          if ! gh release view "$RELEASE_TAG" --json tagName,isDraft,body,assets > /tmp/grapevine-release.json 2>/dev/null; then
+            draft_flags=(--latest=false)
+            if [[ "$APP_VERSION" == *-* ]]; then draft_flags+=(--prerelease); fi
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Grapevine News $RELEASE_TAG" \
+              --generate-notes --notes "$marker" "${draft_flags[@]}"
+            gh release view "$RELEASE_TAG" --json tagName,isDraft,body,assets > /tmp/grapevine-release.json
+          fi
+          # Never modify an unrelated existing release or replace an asset.
+          jq -e --arg tag "$RELEASE_TAG" --arg marker "$marker" '.tagName == $tag and (.body | contains($marker))' /tmp/grapevine-release.json
+          if jq -e --arg asset "$asset" 'any(.assets[]; .name == $asset)' /tmp/grapevine-release.json >/dev/null; then
+            mkdir -p /tmp/grapevine-release-verify
+            gh release download "$RELEASE_TAG" --pattern "$asset" --dir /tmp/grapevine-release-verify
+            cmp "$asset" "/tmp/grapevine-release-verify/$asset"
+          else
+            jq -e '.isDraft' /tmp/grapevine-release.json
+            gh release upload "$RELEASE_TAG" "$asset"
+          fi
+          if jq -e '.isDraft' /tmp/grapevine-release.json >/dev/null; then
+            gh release edit "$RELEASE_TAG" --draft=false "${flags[@]}"
+          fi

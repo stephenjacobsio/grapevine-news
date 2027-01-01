@@ -1,6 +1,7 @@
 const Parser = require('rss-parser');
 const { createHash } = require('node:crypto');
-const { localPublishers } = require('./local-news');
+const { publicPublishers } = require('./public-publishers');
+const { parseDocument, DomUtils } = require('htmlparser2');
 
 const categories = ['general', 'world', 'us', 'business', 'entertainment', 'sports', 'science', 'technology', 'health', 'local'];
 const bbc = 'https://feeds.bbci.co.uk/news';
@@ -42,7 +43,10 @@ const publishers = [
     general: 'main', world: 'world', us: 'us', business: 'moneywatch', entertainment: 'entertainment',
     technology: 'technology', health: 'health', science: 'science', sports: 'sports',
   }) },
-  ...localPublishers,
+  { id: 'kpbs', name: 'KPBS', url: 'https://www.kpbs.org/', feeds: { general: 'https://www.kpbs.org/index.rss', local: 'https://www.kpbs.org/index.rss', us: 'https://www.kpbs.org/index.rss' } },
+  { id: 'calmatters', name: 'CalMatters', url: 'https://calmatters.org/', feeds: { general: 'https://calmatters.org/feed/', local: 'https://calmatters.org/feed/', us: 'https://calmatters.org/feed/' }, licenseUrl: 'https://creativecommons.org/licenses/by-nc-nd/4.0/' },
+  { id: 'global-voices', name: 'Global Voices', url: 'https://globalvoices.org/', feeds: { general: 'https://globalvoices.org/feed/', world: 'https://globalvoices.org/feed/' }, licenseUrl: 'https://creativecommons.org/licenses/by/3.0/' },
+  ...publicPublishers,
 ];
 const apiPublisher = { id: 'newsapi', name: 'NewsAPI publishers', url: 'https://newsapi.org/' };
 const parser = new Parser({
@@ -67,15 +71,34 @@ function imageFrom(item) {
   const thumbnails = array(item.thumbnail).concat(array(item.mediaGroup).flatMap(group => array(group['media:thumbnail'])));
   const media = array(item.mediaContent).concat(array(item.mediaGroup).flatMap(group => array(group['media:content'])));
   const options = [
-    ...thumbnails.map(node => node.$?.url || node.url),
     ...media.filter(node => {
       const attrs = node.$ || {};
       return attrs.medium === 'image' || /^image\//i.test(attrs.type || '')
         || (!attrs.medium && !attrs.type && /\.(?:jpe?g|png|webp|gif|avif)(?:[?#]|$)/i.test(attrs.url || ''));
     }).sort((a, b) => (Number(b.$?.width) || 0) - (Number(a.$?.width) || 0)).map(node => node.$?.url),
+    ...thumbnails.map(node => node.$?.url || node.url),
     ...array(item.enclosure).filter(node => /^image\//i.test(node.type || '')).map(node => node.url),
   ];
-  return options.map(safeUrl).find(Boolean) || '';
+  return options.map(safeUrl).find(url => url && !/(?:[\/_-](?:logo|pixel|spacer|tracker|tracking|avatar)[\/_.-]|[?&](?:width|height)=1(?:&|$))/i.test(url)) || embeddedArticlePhoto(item);
+}
+
+// Personal reading mode can also use a genuine picture shipped in the article's
+// RSS content. No linked-article scraping; exclude logos, tracking pixels,
+// avatars, and graphics explicitly described as illustrative.
+function embeddedArticlePhoto(item) {
+  const html = item['content:encoded'] || item.content;
+  if (typeof html !== 'string' || html.length > 512_000) return '';
+  const doc = parseDocument(html);
+  for (const image of DomUtils.findAll(n => n.name === 'img', doc.children)) {
+    const attrs = image.attribs || {};
+    const raw = attrs.src || attrs['data-src'];
+    const url = safeUrl(raw);
+    if (!url || !/\.(?:jpe?g|webp|avif|png)(?:[?#]|$)/i.test(url)
+      || /(?:logo|avatar|illustration|infographic|tracking|spacer|pixel|badge|banner|placeholder|icon)/i.test(url + ' ' + (attrs.alt || ''))
+      || (attrs.width && Number(attrs.width) < 100) || (attrs.height && Number(attrs.height) < 70)) continue;
+    return url;
+  }
+  return '';
 }
 function dateValue(value) {
   if (!value) return null;
@@ -89,6 +112,7 @@ function rssArticle(item, category, publisher = publishers[0]) {
     url: safeUrl(item.link),
     urlToImage: publisher.feedPhoto ? (photo?.url || '') : publisher.includeImages === false ? '' : imageFrom(item),
     ...(photo?.credit ? { imageCredit: photo.credit } : {}),
+    ...(publisher.licenseUrl && typeof item.creator === 'string' ? { author: item.creator, licenseUrl: publisher.licenseUrl } : {}),
     publishedAt: dateValue(item.isoDate || item.pubDate),
     source: { id: publisher.id, url: publisher.url, name: publisher.id === 'bbc' && category === 'sports' ? 'BBC Sport' : publisher.name },
   };
@@ -149,7 +173,7 @@ function createNewsService({
   const MAX_CACHE_ENTRIES = 160;
 
   function getSources({ key = process.env.NEWS_API_KEY, category = 'general' } = {}) {
-    const available = config.filter(p => category === 'local' ? !!p.feeds.local : !p.feeds.local);
+    const available = config.filter(p => category === 'local' ? !!p.feeds.local : Object.keys(p.feeds).some(name => name !== 'local'));
     return [...available, ...(key && category !== 'local' ? [apiPublisher] : [])].map(({ id, name, url }) => ({ id, name, url }));
   }
   function cacheSet(id, value) {
@@ -259,5 +283,5 @@ function createNewsService({
   const getNews = async options => (await getNewsResult(options)).articles;
   return { getNews, getNewsResult, getSources };
 }
-const service = createNewsService();
+const service = createNewsService({ limit: 160 });
 module.exports = { ...service, createNewsService, safeUrl, feeds, categories, rssArticle, publishers, balancedArticles };

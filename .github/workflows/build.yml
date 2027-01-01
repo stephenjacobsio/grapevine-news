@@ -4,11 +4,25 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_call:
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: grapevine
+          POSTGRES_PASSWORD: ci-test-password-only
+          POSTGRES_DB: grapevine_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U grapevine -d grapevine_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -17,7 +31,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://grapevine:ci-test-password-only@localhost:5432/grapevine_test
       - run: npm run build
       - run: npm run build
         env:
           PUBLIC_DEMO: "1"
+      - run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+      - run: docker build -t grapevine-news:ci .
+      - run: GRAPEVINE_IMAGE=grapevine-news:ci node scripts/compose-smoke.mjs

@@ -6,3 +6,6 @@ npm-debug.log
 .env.*
 !.env.example
 client/build/
+
+__pycache__/
+*.py[cod]

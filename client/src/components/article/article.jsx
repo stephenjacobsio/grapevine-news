@@ -16,7 +16,7 @@ export default function Article({ article, saved, onSave, onRead, featured = fal
       <div className="article-body">
         {featured && <p className="eyebrow">Featured story</p>}
         <div className="article-meta">
-          <p className="publish-date">{/^https?:\/\//.test(article.source?.url || '') ? <a href={article.source.url} target="_blank" rel="noopener noreferrer">{article.source?.name || 'News'}</a> : (article.source?.name || 'News')}{formatDate(article.publishedAt) && ` · ${formatDate(article.publishedAt)}`}</p>
+          <p className="publish-date">{/^https?:\/\//.test(article.source?.url || '') ? <a href={article.source.url} target="_blank" rel="noopener noreferrer">{article.source?.name || 'News'}</a> : (article.source?.name || 'News')}{formatDate(article.publishedAt) && ` · ${formatDate(article.publishedAt)}`}{article.author && ` · ${article.author}`}{article.licenseUrl && <> · <a href={article.licenseUrl} target="_blank" rel="noopener noreferrer">License</a></>}</p>
           <button type="button" className="bookmark-button" aria-pressed={saved} aria-label={`${saved ? 'Remove saved article' : 'Save article'}: ${article.title}`} title={saved ? 'Remove from saved' : 'Save article'} onClick={() => onSave(article)}>{saved ? '★' : '☆'}</button>
         </div>
         <h2><a href={article.url} target="_blank" rel="noopener noreferrer" onClick={() => onRead?.(article)} onAuxClick={event => { if (event.button === 1) onRead?.(article); }}>{article.title}</a></h2>
